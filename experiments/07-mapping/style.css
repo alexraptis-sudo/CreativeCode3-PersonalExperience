@@ -1,0 +1,195 @@
+/* ---------- base (same in every demo) ---------- */
+:root {
+  --bg: #0b0b0d;
+  --fg: #ecebe6;
+  --muted: #8a8a85;
+  --accent: #ffc94a;
+  --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+body.demo { overflow: hidden; }
+
+canvas.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+/* Info panel in the corner of every demo */
+.hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  min-width: 240px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  background: rgba(11, 11, 13, 0.8);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+.hud h1 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.hud .row { display: flex; justify-content: space-between; gap: 16px; }
+.hud .row span:first-child { color: var(--muted); }
+.hud .keys { margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.9; }
+.hud.collapsed .rows, .hud.collapsed .keys { display: none; }
+
+kbd {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-family: inherit;
+  color: var(--fg);
+}
+
+/* Error / limitation messages */
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 520px;
+  padding: 12px 16px;
+  background: #1b1b1f;
+  border: 1px solid rgba(255, 201, 74, 0.45);
+  border-radius: 8px;
+  display: none;
+}
+.notice.show { display: block; }
+.notice button {
+  margin-top: 8px;
+  font: inherit;
+  background: var(--accent);
+  color: #111;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.back {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  color: var(--muted);
+  text-decoration: none;
+}
+.back:hover { color: var(--fg); }
+
+/* The webcam feed is only used as input, so it stays invisible */
+video.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+video.preview {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  width: 220px;
+  transform: scaleX(-1);
+  border-radius: 6px;
+  opacity: 0.85;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+video.preview.off { display: none; }
+
+/* ---------- this demo ---------- */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 100vh;
+  padding: 0 24px 0 350px; /* left space for the testing panel */
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 16px;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.caption { color: var(--muted); font-size: 12px; }
+
+#figure-svg { width: min(18vw, 46vh); height: auto; overflow: visible; }
+
+/* the wrapper centres vertically; the paragraph itself must stay a normal block,
+   otherwise every split word becomes its own flex column */
+.thought-wrap {
+  min-height: 46vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#thought {
+  max-width: 22ch;
+  font-size: clamp(20px, 2vw, 30px);
+  line-height: 1.4;
+  text-align: center;
+}
+#thought .char { display: inline-block; }
+
+#ring-svg { width: min(16vw, 40vh); height: auto; overflow: visible; }
+#ring-svg .track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 6; }
+#ring-svg .ring { fill: none; stroke: #9fe0c8; stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); }
+#ring-svg .core { fill: #9fe0c8; opacity: 0.15; }
+
+/* meter: thin line = raw value, thick bar = smoothed value that drives the animation */
+.meter {
+  position: relative;
+  width: 180px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.meter .fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.meter .raw {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+}
+
+video.preview { width: 180px; }

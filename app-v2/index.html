@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overthinking · app skeleton v2</title>
+    <link rel="stylesheet" href="./style.css" />
+    <!-- ml5 is loaded as a classic script: it puts `ml5` on window -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body>
+    <video id="video" playsinline muted></video>
+    <!-- ASCII fog around the intro screens (fog.js) -->
+    <canvas id="fog"></canvas>
+
+    <!-- screens: only the one matching state.phase is shown -->
+    <section class="screen show" data-screen="intro">
+      <h1>Overthinking</h1>
+      <p>An interactive story. It works best with your camera, so your body can take part.<br />Nothing is recorded or sent anywhere.</p>
+      <div class="buttons">
+        <button id="start-camera" class="primary">Start with camera</button>
+        <button id="start-mouse">Continue without camera</button>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="starting">
+      <h2>Getting ready…</h2>
+      <ul class="steps">
+        <li><span>camera</span><span id="step-camera">…</span></li>
+        <li><span>body tracking</span><span id="step-model">…</span></li>
+      </ul>
+    </section>
+
+    <section class="screen" data-screen="error">
+      <h2>Something went wrong</h2>
+      <p id="error-message"></p>
+      <div class="buttons">
+        <button id="retry" class="primary">Try again</button>
+        <button id="continue-mouse">Continue without camera</button>
+      </div>
+    </section>
+
+    <main id="chapters"></main>
+
+    <p id="where" aria-live="polite"></p>
+    <div id="badge"></div>
+    <div id="grain" aria-hidden="true"></div>
+    <div id="toast"></div>
+    <aside id="debug" hidden><p>state · press <kbd>D</kbd> to hide</p><pre></pre></aside>
+    <a class="back" href="../index.html">← experiments</a>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MorphSVGPlugin.min.js"></script>
+    <!-- the page text: edit this file to change the story -->
+    <script src="./content.js"></script>
+    <script src="./fog.js"></script>
+    <script src="./chapters.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,178 @@
+/* ---------- base (same in every demo) ---------- */
+:root {
+  --bg: #0b0b0d;
+  --fg: #ecebe6;
+  --muted: #8a8a85;
+  --accent: #ffc94a;
+  --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 13px;
+}
+
+body.demo { overflow: hidden; }
+
+canvas.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+/* Info panel in the corner of every demo */
+.hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  min-width: 240px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  background: rgba(11, 11, 13, 0.8);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+.hud h1 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.hud .row { display: flex; justify-content: space-between; gap: 16px; }
+.hud .row span:first-child { color: var(--muted); }
+.hud .keys { margin-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.9; }
+.hud.collapsed .rows, .hud.collapsed .keys { display: none; }
+
+kbd {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-family: inherit;
+  color: var(--fg);
+}
+
+/* Error / limitation messages */
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 520px;
+  padding: 12px 16px;
+  background: #1b1b1f;
+  border: 1px solid rgba(255, 201, 74, 0.45);
+  border-radius: 8px;
+  display: none;
+}
+.notice.show { display: block; }
+.notice button {
+  margin-top: 8px;
+  font: inherit;
+  background: var(--accent);
+  color: #111;
+  border: 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.back {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  color: var(--muted);
+  text-decoration: none;
+}
+.back:hover { color: var(--fg); }
+
+/* The webcam feed is only used as input, so it stays invisible */
+video.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+video.preview {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  width: 220px;
+  transform: scaleX(-1);
+  border-radius: 6px;
+  opacity: 0.85;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+video.preview.off { display: none; }
+
+/* ---------- this demo ---------- */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+  padding-left: 350px; /* space for the testing panel */
+}
+
+.half {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 72px 24px 40px;
+}
+#figure-area { border-right: 1px solid rgba(255, 255, 255, 0.06); }
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#figure-svg { width: min(30vw, 50vh); height: auto; overflow: visible; }
+
+.distance {
+  width: 220px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+#distance-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.caption { color: var(--muted); font-size: 14px; }
+
+#breath-svg { width: min(26vw, 44vh); height: auto; overflow: visible; }
+#breath-svg .track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 6; }
+#breath-svg .ring {
+  fill: none;
+  stroke: #9fe0c8;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+}
+#breath-svg .core { fill: #9fe0c8; opacity: 0.12; }
+
+.breath-label {
+  font-size: 22px;
+  font-weight: 600;
+  min-height: 1.3em;
+}

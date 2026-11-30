@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Breath model (extra)</title>
+    <link rel="stylesheet" href="./style.css" />
+    <!-- ml5 is loaded as a classic script: it puts `ml5` on window -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body class="demo">
+    <canvas class="stage" id="stage"></canvas>
+    <video id="video" class="preview" playsinline muted></video>
+    <div class="hud" id="hud"></div>
+    <div class="notice" id="notice"></div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <input id="model-files" type="file" multiple accept=".json,.bin" hidden />
+    <input id="data-file" type="file" accept=".json" hidden />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

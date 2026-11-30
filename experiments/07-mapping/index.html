@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>07 · Mapping: ML → animation</title>
+    <link rel="stylesheet" href="./style.css" />
+    <!-- ml5 is loaded as a classic script: it puts `ml5` on window -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body class="demo">
+    <div class="hud" id="hud"></div>
+    <div class="notice" id="notice"></div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <video id="video" class="preview" playsinline muted></video>
+
+    <main class="cols">
+      <section class="col">
+        <p class="label">lean in → MorphSVG</p>
+        <svg id="figure-svg" viewBox="0 0 400 500" aria-hidden="true">
+          <path id="figure" fill="#3a1f26" />
+          <path id="figure-soft" visibility="hidden" />
+        </svg>
+        <div class="meter"><div class="raw" id="m-closeness-raw"></div><div class="fill" id="m-closeness"></div></div>
+        <p class="caption">closeness</p>
+      </section>
+
+      <section class="col">
+        <p class="label">open your arms → SplitText</p>
+        <div class="thought-wrap"><p id="thought">I’m fine. I’m just tired. It’s nothing. Really.</p></div>
+        <div class="meter"><div class="raw" id="m-openness-raw"></div><div class="fill" id="m-openness"></div></div>
+        <p class="caption">openness</p>
+      </section>
+
+      <section class="col">
+        <p class="label">raise your arms → DrawSVG</p>
+        <svg id="ring-svg" viewBox="-160 -160 320 320" aria-hidden="true">
+          <circle r="130" class="track" />
+          <circle r="130" class="ring" id="ring" />
+          <circle r="80" class="core" id="core" />
+        </svg>
+        <div class="meter"><div class="raw" id="m-breath-raw"></div><div class="fill" id="m-breath"></div></div>
+        <p class="caption">breath (arm raise)</p>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MorphSVGPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>09 · Break out (v3, handPose)</title>
+    <link rel="stylesheet" href="./style.css" />
+    <!-- ml5 is loaded as a classic script: it puts `ml5` on window -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body class="demo">
+    <canvas class="stage" id="stage"></canvas>
+    <video id="video" class="preview off" playsinline muted></video>
+    <div class="hud" id="hud"></div>
+    <aside class="panel" id="panel"></aside>
+    <div class="notice" id="notice"></div>
+    <p class="message" id="message">you’re out.</p>
+    <p class="cue" id="cue"></p>
+    <a class="older" href="./v2/index.html">v2 (bodyPose) →</a>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>05 · SplitText + ScrambleText</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="demo">
+    <div class="hud" id="hud"></div>
+    <a class="back" href="../../index.html">← all experiments</a>
+
+    <section class="thoughts">
+      <p class="label">SplitText · press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>0</kbd></p>
+      <p id="monologue">
+        I said hi and they didn’t say it back. Maybe I said it too quietly. Or maybe they’re annoyed
+        about Tuesday. I should have stayed longer. Or left earlier. Everyone noticed. Nobody noticed.
+        Why do I always do this?
+      </p>
+    </section>
+
+    <section class="reality">
+      <p class="label">ScrambleText · click a line, or press <kbd>Enter</kbd></p>
+      <ul id="pairs"></ul>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>

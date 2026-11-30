@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>08 · Technical limitations</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <main>
+      <header>
+        <p class="eyebrow">08 · Technical limitations</p>
+        <h1>What can go wrong, how we notice, what we do about it</h1>
+        <p class="lede">The checks below run live on this device. The table lists every limitation found while building experiments 01–07 and the app skeleton.</p>
+      </header>
+
+      <section>
+        <div class="section-head">
+          <h2>Live checks</h2>
+          <div class="buttons">
+            <button id="check-camera">Test camera</button>
+            <button id="check-model">Test bodyPose</button>
+          </div>
+        </div>
+        <table class="checks">
+          <thead><tr><th>check</th><th>result</th><th>if it fails</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+        <video id="video" class="hidden" playsinline muted></video>
+      </section>
+
+      <section>
+        <h2>Limitations</h2>
+        <table class="limits">
+          <thead><tr><th>limitation</th><th>how it's detected</th><th>mitigation</th><th>see</th></tr></thead>
+          <tbody id="limits"></tbody>
+        </table>
+      </section>
+    </main>
+    <script src="./script.js"></script>
+  </body>
+</html>
