@@ -203,6 +203,29 @@ The previous version (bodyPose, wrists, sideways net) is kept in `09-break-out/v
 "copy settings" copies them to the clipboard: paste them over `DEFAULTS` at the top of the demo code
 in `script.js` to make them permanent. "defaults" goes back to the values in the code.
 
+## 10 · Noise pattern (`experiments/10-crowd/`)
+
+For the fold / start of the experience: a slow, abstract halftone noise in the site palette. Black
+dots as the main colour, grey as the secondary, red as a sparse accent. No figures are drawn: the
+noise is just stretched a little vertically, so now and then a shape reads like a person by accident.
+The middle stays calmer so a title can sit on top, and the cursor gently pushes the pattern aside.
+Light or dark. No camera, no ml5.
+
+**How it works:** domain-warped noise (noise sampled through another noise, so it flows and curls)
+gives a field on a coarse grid. Dots are drawn where the field beats a Bayer threshold: bigger and
+black where it's dense, small and grey where it's thin. A second, sparse noise decides where red shows
+up; mid-tones get diagonal hatching.
+
+**Kept light:** the noise is computed on a coarse grid and only every other frame, the field on
+screen eases toward it, and the dot pattern itself is fixed, so it moves smoothly instead of
+flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in testing.
+
+| Key | |
+|---|---|
+| `L` | light / dark |
+| `R` | new pattern |
+| `P` | tweak panel (dot spacing, red accent, hatching, scale, vertical stretch, density, curl, speed, calm middle, cursor push, fade-in) |
+
 ## App skeleton (`app/`)
 
 The structure of the final application, with state handling already working:
