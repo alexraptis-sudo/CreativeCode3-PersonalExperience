@@ -217,24 +217,5 @@ body.demo { background: var(--bg, #0b0b0d); }
 /* the camera itself stays invisible (it still runs); the eye debug canvas shows it */
 #video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-/* calibration */
-.calib { position: fixed; inset: 0; z-index: 40; display: none; background: rgba(11, 11, 13, 0.85); }
-.calib.on { display: block; }
-.calib .dot {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border-radius: 50%;
-  background: #ff2a1f;
-  box-shadow: 0 0 0 6px rgba(255, 42, 31, 0.25);
-}
-.calib .msg {
-  position: absolute;
-  left: 50%;
-  top: 62%;
-  transform: translateX(-50%);
-  margin: 0;
-  font: 13px ui-monospace, Menlo, monospace;
-  color: #e6e4dd;
-}
+/* the prompt under the story */
+.lines .prompt { order: 99; margin-top: 18px; font-size: 14px; letter-spacing: 0.08em; color: #8a8882; min-height: 1.4em; }

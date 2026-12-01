@@ -10,10 +10,8 @@
   </head>
   <body class="demo">
     <canvas class="stage" id="stage"></canvas>
-    <div class="lines" id="lines"></div>
+    <div class="lines" id="lines"><p class="prompt" id="prompt"></p></div>
     <p class="flash" id="flash"></p>
-    <!-- calibration: 5 dots, one at a time -->
-    <div class="calib" id="calib"><span class="dot"></span><p class="msg"></p></div>
     <!-- the camera stays hidden; V shows a small mirrored view with the eye points -->
     <video id="video" class="off" playsinline muted></video>
     <canvas id="eyes" class="off" width="240" height="180"></canvas>
@@ -22,6 +20,7 @@
     <div class="notice" id="notice"></div>
     <a class="back" href="../../index.html">← all experiments</a>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
     <script src="./script.js"></script>
   </body>
 </html>

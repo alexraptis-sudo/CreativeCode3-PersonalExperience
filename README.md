@@ -228,34 +228,34 @@ flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in
 
 ## 11 · It builds slow (`experiments/11-builds-slow/`)
 
-For chapter 02. While you read, ASCII eyes start to appear around the text: slowly at first, then
-faster the longer you keep reading. They watch the text (some watch where you look). To make one go
-away you have to look at it: it turns to stare back at you, then slowly closes and disappears.
-Looking at them takes the pressure off for a moment (the build-up resets), then it starts again.
-The story lines appear as you read.
+For chapter 02. The longer you look at the screen, the more ASCII eyes gather around the text:
+slowly at first, then faster. They watch the text (some watch your cursor). Look away and they
+close, one by one, and disappear; look back and it starts again. The story lines appear while you
+read. A prompt under the story scrambles to match how many eyes there are: "are they looking?" →
+"are they watching?" → "who's looking at me" → "look away" (red, pulsing). The prompts and the eye
+counts they show up at are in `PROMPTS` in script.js.
 
 Each eye is a small 19×7 grid of characters shaded like a drawn eye (lid lines, a dense iris of
 heavy characters, a dark pupil, a sparse white, a faint halo of dots), drawn as a few strings per
 eye to keep it light. About 15% have a red iris.
 
 **Eye tracking with faceMesh** (with `refineLandmarks`, which adds the irises):
-- where the irises sit between the corners of the eyes, plus which way the head is turned and tilted,
-  combined into one rough gaze signal per axis
-- mapped to a point on the screen with a **5-dot calibration**: press `C`, look at each red dot and
-  press space (centre, left, right, top, bottom). It's remembered in the browser.
-- it's not precise, so looking "at" an eye means getting your gaze within a generous radius of it
-  for a moment (`catch radius`, `look at an eye for`). A faint ring shows where it thinks you look;
-  it fills red while you hold your gaze on an eye.
+- **gaze:** where each iris sits between the corners of its eye (0 = centre), both eyes averaged
+- **head turn:** where the nose sits between the two sides of the face
+- **eyes open:** lid distance compared to eye width
+- You count as *looking* when a face is found, your eyes are open and both gaze and head turn are
+  within their limits, compared to your own "looking at the screen" (press `C` while looking at the
+  middle of the screen; it's remembered). Looking away has to last `away after` seconds to count.
 
-**Mouse fallback:** the cursor is your gaze. Rest it on the text to read; hover over the eyes.
+**Mouse fallback:** moving the mouse counts as looking; leave it still to "look away".
 
 | Key | |
 |---|---|
 | `F` `M` | faceMesh / mouse |
-| `C` | calibrate (5 dots, space at each, `Esc` cancels) |
+| `C` | calibrate: look at the middle of the screen and press |
 | `R` | start over |
-| `P` | tweak panel (first eye after, eyes per second and how fast it speeds up, max eyes, story speed, dwell time, catch radius, gaze smoothing, show gaze ring, eye size, fade / stare / close times, red irises, look) |
-| `V` | small camera view with the eye points; the bar is green while a gaze point is found |
+| `P` | tweak panel (first eye after, eyes per second and how fast it speeds up, max eyes, story speed, eye size, fade / close times, red irises, away delay, gaze and head-turn limits, mouse idle time, look) |
+| `V` | small camera view with the eye points; the bar under it is green while you count as looking |
 
 ## App skeleton (`app/`)
 
