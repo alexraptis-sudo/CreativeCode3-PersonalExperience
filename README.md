@@ -228,19 +228,20 @@ flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in
 
 ## 11 · It builds slow (`experiments/11-builds-slow/`)
 
-For chapter 02. The longer you look at the screen, the more ASCII eyes gather around the text:
-slowly at first, then faster. They watch the text (some watch your cursor). Look away and they
-close, one by one, and disappear; look back and it starts again. The story lines appear while you
-read. As the eyes add up, the **newest story line** scrambles into **red prompts** to pull you into
-looking away: "are they looking?", "check if they're looking", "are they watching?", "someone behind
-you is watching", "who's looking at me", "look back at them", "look away". A new line stays readable
-for a moment first (`readTime`); when the next line arrives, the old one goes back to the story, and
-when the eyes are gone it goes back too. The prompts and the eye counts they show up at are in
-`PROMPTS` in script.js.
+For chapter 02. The story appears line by line while you look at the screen. On two lines (marked
+`trigger` in `LINES`: "For me, it crept in…" and "My style, my hobbies…") the story waits and ASCII
+eyes gather around the text: slowly at first, then faster. They watch the text (some watch your
+cursor). After a moment of reading, that line scrambles into a **red prompt** picked at random from
+`PROMPT_POOL` ("are they looking?", "check if they're looking", "are they watching?", "someone behind
+you is watching", "who's looking at me", "look back at them", "look away"), and every time more eyes
+arrive (`PROMPT_STEPS`: 6, 10, 14, 18 eyes) it scrambles into another random one. With lots of eyes
+(`FINAL_AT`, 24) it spells it out: **LOOK AWAY LOOK AWAY LOOK AWAY**. As soon as you look away to check
+(however briefly), it all resets: the eyes close and disappear and the line goes back to the story.
+When you look back, the next line appears. The other lines just flow.
 
 Each eye is a small 19×7 grid of characters shaded like a drawn eye (lid lines, a dense iris of
 heavy characters, a dark pupil, a sparse white, a faint halo of dots), drawn as a few strings per
-eye to keep it light. About 15% have a red iris.
+eye to keep it light. About 40% have a red iris.
 
 **Eye tracking with faceMesh** (with `refineLandmarks`, which adds the irises):
 - **gaze:** where each iris sits between the corners of its eye (0 = centre), both eyes averaged

@@ -3,10 +3,11 @@
 // at first, then faster. They watch the text (some watch your cursor). Look away and they
 // close, one by one, and disappear; look back and it starts again.
 //
-// As the eyes add up, the newest story line scrambles into red prompts ("are they looking?",
-// "someone behind you is watching", "look back at them", "look away"…) to pull you into looking
-// away. A new line stays readable for a moment first; when the eyes are gone it goes back.
-// The prompts and the eye counts they show up at are in PROMPTS.
+// This happens on two lines (the ones marked `trigger` in LINES): the story waits there, the
+// eyes gather and the line scrambles into a random red prompt from PROMPT_POOL ("are they
+// looking?", "someone behind you is watching", "look back at them"…), a new random one at
+// every step; with lots of eyes (FINAL_AT) it becomes "LOOK AWAY LOOK AWAY LOOK AWAY". As soon as you look away to check, it all resets (eyes gone, line back to the
+// story); when you look back the next line appears. The other lines just flow.
 //
 // faceMesh works as a simple eye tracker: it checks where your irises sit between the
 // corners of your eyes, and which way your head is turned. "Looking" = a face is found,
@@ -260,20 +261,20 @@ const rate = new RateCounter();
 // ---------- settings ----------
 
 const DEFAULTS = {
-  storyPerSecond: 0.06, // how fast the story moves on while you look at the screen (1 = all of it)
-  firstEyeAfter: 1, // seconds of looking before the first eye shows up
-  spawnRate: 0.9, // eyes per second at first...
-  spawnRamp: 0.35, // ...and how much faster it gets every second you keep looking
+  storyPerSecond: 0.05, // how fast the story moves on while you look at the screen (1 = all of it)
+  firstEyeAfter: 2.5, // seconds of looking before the first eye shows up
+  spawnRate: 0.6, // eyes per second at first...
+  spawnRamp: 0.25, // ...and how much faster it gets every second you keep looking
   maxEyes: 34,
-  readTime: 1.5, // seconds a new story line stays readable before it can turn into a prompt
+  readTime: 3, // seconds a new story line stays readable before it can turn into a prompt
   awayAfter: 0.2, // seconds of looking away before it counts
   gazeLimit: 0.16, // how far the irises can move off-centre and still count as looking
   turnLimit: 0.22, // how far the head can turn and still count as looking
   mouseIdle: 1.2, // mouse: seconds without moving before it counts as looking away
   eyeSize: 11, // px (font size of the eye characters)
-  fadeIn: 0.7, // seconds for an eye to appear
+  fadeIn: 1.1, // seconds for an eye to appear
   closeTime: 0.45, // seconds to close once you look away
-  redShare: 0.15, // share of eyes with a red iris
+  redShare: 0.4, // share of eyes with a red iris
   look: 'dark',
 };
 
@@ -299,18 +300,23 @@ const PANEL = [
   { key: 'look', label: 'background', options: ['dark', 'light'] },
 ];
 
-// red prompts: the newest story line turns into these as the eyes add up: [eyes needed, text].
-const PROMPTS = [
-  [1, 'are they looking?'],
-  [4, 'check if they’re looking'],
-  [8, 'are they watching?'],
-  [12, 'someone behind you is watching'],
-  [16, 'who’s looking at me'],
-  [20, 'look back at them'],
-  [24, 'look away'],
+// red prompts: on the lines marked `trigger`, the newest line turns into one of these as the
+// eyes add up. Every step (an eye count in PROMPT_STEPS) picks a random one from the pool.
+const PROMPT_POOL = [
+  'are they looking?',
+  'check if they’re looking',
+  'are they watching?',
+  'someone behind you is watching',
+  'who’s looking at me',
+  'look back at them',
+  'look away',
 ];
+const PROMPT_STEPS = [6, 10, 14, 18]; // the first prompt waits until a few eyes have gathered
+// with this many eyes on screen it stops being subtle
+const FINAL_AT = 24;
+const FINAL_PROMPT = 'LOOK AWAY LOOK AWAY LOOK AWAY';
 
-const STORAGE_KEY = 'builds-slow-v7';
+const STORAGE_KEY = 'builds-slow-v10';
 const params = { ...DEFAULTS };
 try {
   Object.assign(params, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
@@ -330,12 +336,13 @@ const LOOKS = {
   dark: { bg: '#0b0b0d', fg: '#e6e4dd', eye: '#9a9892', pupil: '#e6e4dd', accent: '#ff2a1f', dim: '#4a4946', mid: '#8a8882' },
 };
 
-// the story: lines appear as the noise grows (`at` = how far it has grown)
+// the story: lines appear as you read (`at` = how far along). On lines with `trigger`, the eyes
+// come, the story waits, and it only moves on once you've looked away to check.
 const LINES = [
   { at: 0, text: 'Social anxiety builds slow.' },
-  { at: 0.04, text: 'For me, it crept in without me realising it was there.' },
+  { at: 0.04, text: 'For me, it crept in without me realising it was there.', trigger: true },
   { at: 0.25, text: 'It was things like my weight and the way I looked that led to people not wanting me around.' },
-  { at: 0.5, text: 'My style, my hobbies and my interests were targeted as well.' },
+  { at: 0.5, text: 'My style, my hobbies and my interests were targeted as well.', trigger: true },
   { at: 0.75, text: 'People were bullying me heavily, just for who I was.' },
   { at: 0.95, text: 'So I had to be cautious about every little thing about me.' },
 ];
@@ -351,6 +358,8 @@ const state = {
   watching: true,
   awayFor: 0,
   lookingFor: 0, // seconds of looking at the screen in a row
+  checked: false, // you looked away while a prompt was up: the next line comes when you look back
+  done: new Set(), // trigger lines you've already checked
 };
 const eye = {
   found: false,
@@ -500,6 +509,8 @@ function updateLines() {
 
 function reset() {
   state.growth = 0;
+  state.checked = false;
+  state.done.clear();
   state.lookingFor = 0;
   promptLine = -1;
   promptStep = -1;
@@ -639,8 +650,8 @@ function updateEyes(dt, time) {
   const textY = box.top + box.height / 2;
   const maxOff = 0.42; // how far the iris can move inside the eye (eye units)
 
-  if (state.watching) {
-    // looking at the screen: eyes keep coming, slowly at first, then faster
+  if (state.watching && triggerActive()) {
+    // looking at the screen during a trigger line: eyes keep coming, slowly at first, then faster
     if (state.lookingFor > params.firstEyeAfter) {
       spawnAcc += dt * (params.spawnRate + params.spawnRamp * (state.lookingFor - params.firstEyeAfter));
       while (spawnAcc >= 1) {
@@ -652,11 +663,13 @@ function updateEyes(dt, time) {
     spawnAcc = 0;
   }
 
+  // eyes only live on a trigger line you haven't checked yet, and only while you look
+  const stay = state.watching && triggerActive();
   for (const e of eyes) {
     e.timer += dt;
     let tx = 0;
     let ty = 0;
-    if (state.watching) {
+    if (stay) {
       // they watch the text, or your cursor; one that was closing opens again
       if (e.mode !== 'looking') {
         e.mode = 'looking';
@@ -706,12 +719,17 @@ function restoreLine() {
   promptLine = -1;
   promptStep = -1;
 }
+// the newest line is a trigger line you haven't checked yet: eyes come, the story waits
+function triggerActive() {
+  const i = shown - 1;
+  return i >= 0 && LINES[i].trigger && !state.done.has(i);
+}
 function updatePrompts() {
   const n = eyes.filter((e) => e.mode === 'looking' && e.alpha > 0.3).length;
-  const step = PROMPTS.filter(([min]) => n >= min).length - 1; // -1 = no prompt
+  const step = n >= FINAL_AT ? PROMPT_STEPS.length : PROMPT_STEPS.filter((min) => n >= min).length - 1; // -1 = no prompt
   const newest = shown - 1;
   const readable = performance.now() - lineShownAt < params.readTime * 1000;
-  if (step < 0 || newest < 0) return restoreLine();
+  if (step < 0 || newest < 0 || !triggerActive()) return restoreLine();
   if (promptLine !== newest) {
     if (readable) return restoreLine(); // give the new line a moment to be read first
     restoreLine();
@@ -720,8 +738,17 @@ function updatePrompts() {
     return;
   }
   promptStep = step;
-  morphTo(lineEls[newest], PROMPTS[step][1], LOOKS[params.look].accent);
+  if (step >= PROMPT_STEPS.length) {
+    promptText = FINAL_PROMPT; // lots of eyes: spell it out
+  } else {
+    // a random prompt, never the one that's already showing
+    const current = lineEls[newest].textContent;
+    const options = PROMPT_POOL.filter((p) => p !== current && p !== promptText);
+    promptText = options[Math.floor(Math.random() * options.length)];
+  }
+  morphTo(lineEls[newest], promptText, LOOKS[params.look].accent);
 }
+let promptText = '';
 
 function drawEyes() {
   const look = LOOKS[params.look];
@@ -755,8 +782,20 @@ function render(time, deltaMs) {
   state.awayFor = watchingNow ? 0 : state.awayFor + dt;
   state.watching = state.awayFor < params.awayAfter;
   state.lookingFor = state.watching ? state.lookingFor + dt : 0;
+  // a prompt is up: the story waits until you look away to check
+  if (!state.watching && promptLine >= 0) {
+    state.checked = true;
+    state.done.add(promptLine); // this trigger line is done
+  }
   if (state.watching) {
-    state.growth = Math.min(1, state.growth + params.storyPerSecond * dt);
+    if (state.checked) {
+      // you checked: everything starts over, and the story moves on to the next line
+      state.checked = false;
+      state.lookingFor = 0;
+      if (shown < LINES.length) state.growth = Math.max(state.growth, LINES[shown].at);
+    } else if (!triggerActive()) {
+      state.growth = Math.min(1, state.growth + params.storyPerSecond * dt);
+    }
     updateLines();
   }
 
