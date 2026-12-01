@@ -1,16 +1,16 @@
 // 11 · IT BUILDS SLOW
-// ASCII eyes only come while you're NOT looking. faceMesh works as a simple eye
-// tracker: it checks where your irises sit between the corners of your eyes, and which
-// way your head is turned. Look away and eyes slowly appear all over the screen, more
-// the longer you're away, looking at the text or at your cursor. Look back and they all
-// turn to stare straight at you, then slowly close and disappear. The lines of the story
-// appear as it builds up.
+// While you read, ASCII eyes start to appear around the text: slowly at first, faster
+// the longer you keep reading. They watch the text (some watch where you look). To make
+// one go away you have to look at it: it turns to stare back at you, then slowly closes
+// and disappears. Looking at them takes the pressure off for a moment, then it builds again.
 //
-// "Looking" = a face is found, eyes are open, the head isn't turned too far and the
-// irises aren't too far to one side (all compared to your own "looking at the screen",
-// measured with C). Mouse fallback: it only grows while the mouse sits still.
+// faceMesh works as a rough eye tracker: where the irises sit in the eyes, plus which way
+// the head points, mapped to a point on the screen with a 5-dot calibration (C). It's not
+// precise, so looking "at" an eye means getting your gaze within a generous radius of it
+// for a moment. A faint ring shows where it thinks you look; it fills red while you hold
+// your gaze on an eye. Mouse fallback: the cursor is your gaze, hover over the eyes.
 //
-//   F = faceMesh   M = mouse   C = calibrate (look at the screen centre and press)
+//   F = faceMesh   M = mouse   C = calibrate (5 dots: look at each, press space; Esc cancels)
 //   R = start over   P = panel   V = camera + eye debug
 //
 // Everything that shapes the look and feel is in DEFAULTS and in the panel.
@@ -254,42 +254,46 @@ const rate = new RateCounter();
 // ---------- settings ----------
 
 const DEFAULTS = {
-  growPerSecond: 0.07, // how fast the story moves on while you look away (1 = all of it)
-  awayAfter: 0.25, // seconds of looking away before it counts
-  gazeLimit: 0.16, // how far the irises can move off-centre and still count as looking
-  turnLimit: 0.22, // how far the head can turn and still count as looking
-  mouseIdle: 1.2, // mouse: seconds without moving before it counts as looking away
-  maxEyes: 36, // eyes on screen when it's at its worst
-  spawnRate: 3, // new eyes per second while you look away (more as it grows)
+  storyPerSecond: 0.035, // how fast the story moves on while you read (1 = all of it)
+  firstEyeAfter: 3, // seconds of reading before the first eye shows up
+  spawnRate: 0.25, // eyes per second at first...
+  spawnRamp: 0.12, // ...and how much faster it gets every second you keep reading
+  maxEyes: 30,
+  dwell: 0.45, // seconds you have to look at an eye before it notices
+  catchRadius: 0.13, // how close your gaze has to be to an eye (share of the screen width)
+  smoothing: 0.12, // how much the gaze point is smoothed (lower = steadier, slower)
+  showGaze: true, // faint ring where the tracker thinks you look
   eyeSize: 11, // px (font size of the eye characters)
-  fadeIn: 1.6, // seconds for an eye to appear
-  stare: 0.9, // seconds they stare at you before closing
-  closeTime: 1.4, // seconds to close
-  redShare: 0.15, // share of eyes with a red pupil
+  fadeIn: 2, // seconds for an eye to appear
+  stare: 0.6, // seconds they stare at you before closing
+  closeTime: 1.2, // seconds to close
+  redShare: 0.15, // share of eyes with a red iris
   look: 'dark',
 };
 
 const PANEL = [
-  { group: 'eyes' },
+  { group: 'eyes appearing' },
+  { key: 'firstEyeAfter', label: 'first eye after (s)', min: 0, max: 15, step: 0.5 },
+  { key: 'spawnRate', label: 'eyes per second (start)', min: 0.05, max: 2, step: 0.05 },
+  { key: 'spawnRamp', label: 'speeds up by (per s)', min: 0, max: 0.6, step: 0.01 },
   { key: 'maxEyes', label: 'max eyes', min: 4, max: 80, step: 1 },
-  { key: 'spawnRate', label: 'new eyes per second', min: 0.5, max: 12, step: 0.5 },
+  { key: 'storyPerSecond', label: 'story per second reading', min: 0.005, max: 0.2, step: 0.005 },
+  { group: 'looking at them' },
+  { key: 'dwell', label: 'look at an eye for (s)', min: 0.1, max: 2, step: 0.05 },
+  { key: 'catchRadius', label: 'catch radius', min: 0.04, max: 0.35, step: 0.01 },
+  { key: 'smoothing', label: 'gaze smoothing', min: 0.03, max: 0.5, step: 0.01 },
+  { key: 'showGaze', label: 'show where you look', toggle: true },
+  { group: 'eyes' },
   { key: 'eyeSize', label: 'eye size', min: 6, max: 22, step: 1 },
   { key: 'fadeIn', label: 'fade in (s)', min: 0.2, max: 5, step: 0.1 },
   { key: 'stare', label: 'stare at you (s)', min: 0, max: 3, step: 0.1 },
   { key: 'closeTime', label: 'close (s)', min: 0.2, max: 4, step: 0.1 },
-  { key: 'redShare', label: 'red pupils', min: 0, max: 1, step: 0.01 },
-  { group: 'the build-up' },
-  { key: 'growPerSecond', label: 'story per second away', min: 0.01, max: 0.3, step: 0.005 },
-  { key: 'awayAfter', label: 'away after (s)', min: 0, max: 2, step: 0.05 },
-  { group: 'eye tracking' },
-  { key: 'gazeLimit', label: 'iris off-centre limit', min: 0.04, max: 0.4, step: 0.01 },
-  { key: 'turnLimit', label: 'head turn limit', min: 0.05, max: 0.6, step: 0.01 },
-  { key: 'mouseIdle', label: 'mouse idle (s)', min: 0.2, max: 4, step: 0.1 },
+  { key: 'redShare', label: 'red irises', min: 0, max: 1, step: 0.01 },
   { group: 'look' },
   { key: 'look', label: 'background', options: ['dark', 'light'] },
 ];
 
-const STORAGE_KEY = 'builds-slow-v4';
+const STORAGE_KEY = 'builds-slow-v5';
 const params = { ...DEFAULTS };
 try {
   Object.assign(params, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
@@ -326,20 +330,25 @@ const state = {
   status: 'starting…',
   camera: false,
   loadTime: null,
-  growth: 0, // 0 → 1: how much of the screen the noise has taken
-  watching: true,
-  awayFor: 0,
+  growth: 0, // 0 → 1: how far the story is
+  readingFor: 0, // seconds of reading since you last looked at an eye
+  gaze: { x: -1, y: -1, ok: false }, // where you're looking on screen
+  onEye: false,
 };
 const eye = {
   found: false,
-  gazeX: 0, gazeY: 0, // iris position in the eye, -0.5..0.5 (0 = centre)
-  turn: 0, // head turn, roughly -1..1
+  hx: 0, hy: 0, // raw gaze signal: irises in the eyes + head turn / tilt
   open: 1,
-  base: { gazeX: 0, gazeY: 0, turn: 0 }, // "looking at the screen", set with C
   lastSeen: 0,
   pts: null,
 };
-let lastMouseMove = 0;
+// 5-point calibration: what the raw gaze signal is when you look at the centre, left, right, top, bottom
+let calib = null;
+try {
+  calib = JSON.parse(localStorage.getItem(STORAGE_KEY + '-calib') || 'null');
+} catch {
+  calib = null;
+}
 
 // ---------- faceMesh: a simple eye tracker ----------
 
@@ -348,7 +357,7 @@ const F = {
   rIris: 468, lIris: 473,
   rOuter: 33, rInner: 133, rTop: 159, rBottom: 145,
   lInner: 362, lOuter: 263, lTop: 386, lBottom: 374,
-  nose: 1, faceLeft: 234, faceRight: 454,
+  nose: 1, faceLeft: 234, faceRight: 454, forehead: 10, chin: 152,
 };
 
 function onFaces(faces) {
@@ -370,42 +379,68 @@ function onFaces(faces) {
       Math.abs(p(F.lBottom).y - p(F.lTop).y) / Math.abs(p(F.lOuter).x - p(F.lInner).x || 1)) / 2;
   // head turn: where the nose sits between the sides of the face (0 = straight)
   const turn = ((p(F.nose).x - p(F.faceLeft).x) / (p(F.faceRight).x - p(F.faceLeft).x || 1) - 0.5) * 2;
-  const k1 = 0.35; // smoothing
-  eye.gazeX += (gx - eye.gazeX) * k1;
-  eye.gazeY += (gy - eye.gazeY) * k1;
-  eye.turn += (turn - eye.turn) * k1;
+  // head tilt (up / down): where the nose sits between forehead and chin
+  const tilt = (p(F.nose).y - p(F.forehead).y) / (p(F.chin).y - p(F.forehead).y || 1) - 0.5;
+  // one signal per axis: where the irises sit in the eyes, plus where the head points
+  const hx = gx + turn * 0.6;
+  const hy = gy + tilt * 1.2;
+  const k1 = 0.35;
+  eye.hx += (hx - eye.hx) * k1;
+  eye.hy += (hy - eye.hy) * k1;
   eye.open += (open - eye.open) * k1;
   eye.found = true;
   eye.lastSeen = performance.now();
   eye.pts = k;
 }
 
-function calibrate() {
-  eye.base = { gazeX: eye.gazeX, gazeY: eye.gazeY, turn: eye.turn };
-  saveCalibration();
-  flash('calibrated: this is "looking at the screen"');
+// raw gaze signal → a point on the screen (straight lines through the calibration points)
+function gazeOnScreen() {
+  if (state.input === 'mouse') return cursor.seen ? { x: cursor.x, y: cursor.y, ok: true } : { x: -1, y: -1, ok: false };
+  if (!eye.found || performance.now() - eye.lastSeen > 400 || eye.open < 0.12) return { x: -1, y: -1, ok: false };
+  const c = calib?.b ? calib : { c: [0, 0], l: [-0.12, 0], r: [0.12, 0], t: [0, -0.08], b: [0, 0.08] }; // rough guess until calibrated
+  const sx = (c.r[0] - c.l[0]) || 0.1;
+  const sy = (c.b[1] - c.t[1]) || 0.1;
+  const x = W / 2 + ((eye.hx - c.c[0]) / sx) * (W * 0.8);
+  const y = H / 2 + ((eye.hy - c.c[1]) / sy) * (H * 0.76);
+  return { x: Math.max(0, Math.min(W, x)), y: Math.max(0, Math.min(H, y)), ok: true };
 }
-function saveCalibration() {
+
+// ---------- calibration: look at 5 dots, press space at each ----------
+const CALIB_POINTS = [
+  ['c', 0.5, 0.5],
+  ['l', 0.1, 0.5],
+  ['r', 0.9, 0.5],
+  ['t', 0.5, 0.12],
+  ['b', 0.5, 0.88],
+];
+let calibStep = -1;
+const calibEl = document.getElementById('calib');
+function startCalibration() {
+  if (state.input !== 'face') return flash('calibration is for the camera (F)');
+  calibStep = 0;
+  calib = {};
+  showCalibStep();
+}
+function showCalibStep() {
+  const [, fx, fy] = CALIB_POINTS[calibStep];
+  calibEl.classList.add('on');
+  calibEl.querySelector('.dot').style.left = `${fx * 100}%`;
+  calibEl.querySelector('.dot').style.top = `${fy * 100}%`;
+  calibEl.querySelector('.msg').textContent = `look at the dot and press space (${calibStep + 1} / ${CALIB_POINTS.length})`;
+}
+function recordCalibStep() {
+  const [key] = CALIB_POINTS[calibStep];
+  calib[key] = [eye.hx, eye.hy];
+  calibStep++;
+  if (calibStep < CALIB_POINTS.length) return showCalibStep();
+  calibStep = -1;
+  calibEl.classList.remove('on');
   try {
-    localStorage.setItem(STORAGE_KEY + '-cal', JSON.stringify(eye.base));
+    localStorage.setItem(STORAGE_KEY + '-calib', JSON.stringify(calib));
   } catch {
     // fine
   }
-}
-try {
-  Object.assign(eye.base, JSON.parse(localStorage.getItem(STORAGE_KEY + '-cal') || '{}'));
-} catch {
-  // fine
-}
-
-function isWatching(now) {
-  if (state.input === 'mouse') return now - lastMouseMove < params.mouseIdle * 1000;
-  if (!eye.found || now - eye.lastSeen > 400) return false; // no face: you looked away
-  if (eye.open < 0.12) return false; // eyes closed
-  if (Math.abs(eye.turn - eye.base.turn) > params.turnLimit) return false; // head turned away
-  if (Math.abs(eye.gazeX - eye.base.gazeX) > params.gazeLimit) return false; // eyes to the side
-  if (Math.abs(eye.gazeY - eye.base.gazeY) > params.gazeLimit * 1.4) return false; // eyes up / down
-  return true;
+  flash('calibrated');
 }
 
 // ---------- input ----------
@@ -417,7 +452,6 @@ async function setInput(kind) {
   state.input = kind;
   if (kind === 'mouse') {
     state.status = 'ready';
-    lastMouseMove = performance.now();
     return;
   }
   try {
@@ -442,12 +476,10 @@ async function setInput(kind) {
 function fallback(message) {
   state.input = 'mouse';
   state.status = 'fallback';
-  lastMouseMove = performance.now();
-  showNotice(`${message} Switched to mouse: it creeps while the mouse sits still.`, 'Try the camera again', () => setInput('face'));
+  showNotice(`${message} Switched to mouse: the cursor is your gaze. Hover over the eyes to make them go.`, 'Try the camera again', () => setInput('face'));
 }
 const cursor = { x: -1, y: -1, seen: false };
 window.addEventListener('pointermove', (e) => {
-  lastMouseMove = performance.now();
   cursor.x = e.clientX;
   cursor.y = e.clientY;
   cursor.seen = true;
@@ -466,7 +498,6 @@ const lineEls = LINES.map((l) => {
 let shown = 0;
 function updateLines() {
   while (shown < LINES.length && state.growth >= LINES[shown].at) {
-    // a new line only appears while you're looking: you come back and it's there
     gsap.to(lineEls[shown], { opacity: 1, y: 0, duration: 1.4, ease: 'sine.out', delay: shown < 2 ? 0.6 + shown * 1.2 : 0 });
     // older lines dim (the text, not its background, so they stay readable over the noise)
     lineEls.slice(0, shown).forEach((el, i) => gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 1.4 }));
@@ -476,16 +507,17 @@ function updateLines() {
 
 function reset() {
   state.growth = 0;
+  state.readingFor = 0;
   eyes = [];
   shown = 0;
   gsap.killTweensOf(lineEls);
   gsap.set(lineEls, { opacity: 0, y: 10, color: '' });
 }
 
-function flash(text) {
+function flash(text, hold = 1.5) {
   const el = document.getElementById('flash');
   el.textContent = text;
-  gsap.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.8, delay: 1.5 });
+  gsap.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.8, delay: hold });
 }
 
 // ---------- ASCII eyes ----------
@@ -609,59 +641,67 @@ function updateEyes(dt, time) {
   const box = textBox();
   const textX = box.left + box.width / 2;
   const textY = box.top + box.height / 2;
-  const maxOff = 0.42; // how far the iris can move inside the eye (eye units)
+  const g = state.gaze;
+  const catchR = params.catchRadius * W;
 
-  if (!state.watching) {
-    // away: eyes keep appearing, faster and more of them as it builds up
-    const want = Math.round(params.maxEyes * (0.25 + 0.75 * state.growth));
-    spawnAcc += dt * params.spawnRate * (0.5 + state.growth);
-    while (spawnAcc >= 1) {
-      spawnAcc -= 1;
-      if (eyes.filter((e) => e.mode === 'looking').length < want) spawn();
+  // which eyes are you looking at?
+  state.onEye = false;
+  for (const e of eyes) {
+    const near = g.ok && e.mode === 'looking' && Math.hypot(g.x - e.x, g.y - e.y) < catchR;
+    e.dwell = near ? (e.dwell ?? 0) + dt : Math.max(0, (e.dwell ?? 0) - dt * 2);
+    if (near) state.onEye = true;
+    if (e.mode === 'looking' && e.dwell >= params.dwell) {
+      // noticed: it stares back at you, then closes
+      e.mode = 'caught';
+      e.timer = 0;
+      state.readingFor = 0; // looking at them takes the pressure off for a moment
     }
-  } else {
-    spawnAcc = 0;
+  }
+
+  // reading (gaze found, not on an eye): eyes keep coming, slowly, then faster
+  const reading = g.ok && !state.onEye;
+  if (reading) {
+    state.readingFor += dt;
+    state.growth = Math.min(1, state.growth + params.storyPerSecond * dt);
+    if (state.readingFor > params.firstEyeAfter) {
+      spawnAcc += dt * (params.spawnRate + params.spawnRamp * (state.readingFor - params.firstEyeAfter));
+      while (spawnAcc >= 1) {
+        spawnAcc -= 1;
+        if (eyes.filter((e) => e.mode === 'looking').length < params.maxEyes) spawn();
+      }
+    }
   }
 
   for (const e of eyes) {
     e.timer += dt;
     let tx = 0;
     let ty = 0;
-    if (!state.watching) {
-      // looking at the text or your cursor; caught eyes open up again if you look away again
-      if (e.mode !== 'looking') {
-        e.mode = 'looking';
-        e.timer = 0;
-      }
+    if (e.mode === 'looking') {
+      // watching the text (or, for some, where you're looking): half-turned, like people glancing over
       e.alpha = Math.min(1, e.alpha + dt / params.fadeIn);
-      e.open = Math.min(1, e.open + dt * 2);
-      const aimX = e.target === 'cursor' && cursor.seen ? cursor.x : textX;
-      const aimY = e.target === 'cursor' && cursor.seen ? cursor.y : textY;
+      const aimX = e.target === 'cursor' && g.ok ? g.x : textX;
+      const aimY = e.target === 'cursor' && g.ok ? g.y : textY;
       const dx = aimX - e.x;
       const dy = aimY - e.y;
       const d = Math.hypot(dx, dy) || 1;
-      tx = (dx / d) * maxOff * Math.min(1, d / 200);
+      tx = (dx / d) * 0.42 * Math.min(1, d / 200) + Math.sin(time * 1.3 + e.wobble) * 0.03;
       ty = (dy / d) * 0.22 * Math.min(1, d / 200);
-      // a small restless twitch
-      tx += Math.sin(time * 1.3 + e.wobble) * 0.03;
+      // while you look at it, it starts to turn towards you
+      const k = Math.min(1, (e.dwell ?? 0) / params.dwell);
+      tx *= 1 - k;
+      ty *= 1 - k;
     } else {
-      // you looked back: they stare straight at you, then slowly close and disappear
-      if (e.mode === 'looking') {
-        e.mode = 'caught';
-        e.timer = -Math.random() * 0.3;
-      }
+      // caught: stares straight at you, then slowly closes and disappears
       if (e.mode === 'caught' && e.timer > params.stare) {
         e.mode = 'closing';
-        e.timer = -Math.random() * 0.8; // they don't all close at once
+        e.timer = 0;
       }
-      if (e.mode === 'closing' && e.timer > 0) {
+      if (e.mode === 'closing') {
         e.open = Math.max(0, e.open - dt / params.closeTime);
-        if (e.open === 0) e.alpha = Math.max(0, e.alpha - dt / 0.6);
+        if (e.open === 0) e.alpha = Math.max(0, e.alpha - dt / 0.5);
       }
-      tx = 0;
-      ty = 0;
     }
-    const k = Math.min(1, dt * (e.mode === 'looking' ? 4 : 10)); // snapping to you is quicker
+    const k = Math.min(1, dt * (e.mode === 'looking' ? 4 : 10));
     e.px += (tx - e.px) * k;
     e.py += (ty - e.py) * k;
   }
@@ -693,14 +733,17 @@ function drawEyes() {
 
 function render(time, deltaMs) {
   const dt = Math.min(0.05, deltaMs / 1000);
-  const now = performance.now();
 
-  // watching or not (with a short delay before "away" counts)
-  const watchingNow = isWatching(now);
-  state.awayFor = watchingNow ? 0 : state.awayFor + dt;
-  state.watching = state.awayFor < params.awayAfter;
-  if (!state.watching) state.growth = Math.min(1, state.growth + params.growPerSecond * dt);
-  if (state.watching) updateLines();
+  // where you're looking, smoothed (the camera estimate is jittery)
+  const g = gazeOnScreen();
+  if (g.ok) {
+    const k = state.input === 'mouse' ? 1 : params.smoothing;
+    if (!state.gaze.ok) state.gaze = { ...g };
+    state.gaze.x += (g.x - state.gaze.x) * k;
+    state.gaze.y += (g.y - state.gaze.y) * k;
+  }
+  state.gaze.ok = g.ok && calibStep < 0;
+  updateLines();
 
   const look = LOOKS[params.look];
   document.body.style.setProperty('--fg', look.fg);
@@ -709,6 +752,27 @@ function render(time, deltaMs) {
   ctx.fillStyle = look.bg;
   ctx.fillRect(0, 0, W, H);
   drawEyes();
+
+  // faint ring where the tracker thinks you look (fills up while you look at an eye)
+  if (params.showGaze && state.gaze.ok && state.input === 'face') {
+    const r = params.catchRadius * W * 0.5;
+    ctx.strokeStyle = look.eye;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(state.gaze.x, state.gaze.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    const dwell = Math.max(0, ...eyes.map((e) => (e.mode === 'looking' ? (e.dwell ?? 0) : 0)));
+    if (dwell > 0) {
+      ctx.globalAlpha = 0.8;
+      ctx.strokeStyle = look.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(state.gaze.x, state.gaze.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, dwell / params.dwell));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
 
   if (!video.classList.contains('off')) drawEyeDebug();
   updateHud();
@@ -733,7 +797,7 @@ function drawEyeDebug() {
     for (const i of [F.rOuter, F.rInner, F.lInner, F.lOuter, F.rTop, F.rBottom, F.lTop, F.lBottom, F.nose]) dctx.fillRect(k[i].x * sx - 1, k[i].y * sy - 1, 2, 2);
   }
   dctx.restore();
-  dctx.fillStyle = state.watching ? '#2fbf71' : '#ff2a1f';
+  dctx.fillStyle = state.gaze.ok ? '#2fbf71' : '#ff2a1f';
   dctx.fillRect(0, h - 4, w, 4);
 }
 
@@ -820,10 +884,22 @@ buildPanel();
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (calibStep >= 0) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      recordCalibStep();
+    }
+    if (e.key === 'Escape') {
+      calibStep = -1;
+      calibEl.classList.remove('on');
+      calib = null;
+    }
+    return;
+  }
   const key = e.key.toLowerCase();
-  if (key === 'f') setInput('face');
+  if (key === 'f') setInput('face').then(() => state.input === 'face' && !calib && flash('press C to calibrate the eye tracking (5 dots)', 5));
   if (key === 'm') setInput('mouse');
-  if (key === 'c') calibrate();
+  if (key === 'c') startCalibration();
   if (key === 'r') reset();
   if (key === 'p') panel.classList.toggle('hidden');
   if (key === 'v') {
@@ -835,24 +911,24 @@ window.addEventListener('keydown', (e) => {
 const hud = createHud(
   document.getElementById('hud'),
   '11 · It builds slow',
-  `<kbd>F</kbd> faceMesh <kbd>M</kbd> mouse <kbd>C</kbd> calibrate<br>
+  `<kbd>F</kbd> faceMesh <kbd>M</kbd> mouse <kbd>C</kbd> calibrate (5 dots)<br>
    <kbd>R</kbd> start over <kbd>P</kbd> panel <kbd>V</kbd> eyes<br>
    <kbd>Tab</kbd> hide`
 );
 const fps = new Fps();
 function updateHud() {
   const isFace = state.input === 'face';
-  hud.set('input', isFace ? 'faceMesh (eyes)' : 'mouse (idle)');
+  hud.set('input', isFace ? 'faceMesh (eyes)' : 'mouse (cursor = gaze)');
   hud.set('status', isFace && state.status === 'ready' && rate.value === 0 ? 'running, no results yet' : state.status);
   hud.set('load time', isFace ? (state.loadTime ? `${state.loadTime} ms` : '…') : '–');
   hud.set('detections/s', isFace ? rate.value : '–');
   hud.set('face', isFace ? (eye.found ? 'found' : 'not found') : '–');
-  hud.set('gaze x / y', isFace ? `${(eye.gazeX - eye.base.gazeX).toFixed(2)} / ${(eye.gazeY - eye.base.gazeY).toFixed(2)}` : '–');
-  hud.set('head turn', isFace ? (eye.turn - eye.base.turn).toFixed(2) : '–');
-  hud.set('eyes open', isFace ? eye.open.toFixed(2) : '–');
-  hud.set('watching', state.watching ? 'yes (they close)' : 'NO (they come)');
-  hud.set('story', `${Math.round(state.growth * 100)}%`);
+  hud.set('calibrated', isFace ? (calib?.b ? 'yes' : 'no (press C)') : '–');
+  hud.set('gaze', state.gaze.ok ? `${Math.round(state.gaze.x)}, ${Math.round(state.gaze.y)}` : 'lost');
+  hud.set('reading for', `${state.readingFor.toFixed(1)} s`);
+  hud.set('on an eye', state.onEye ? 'yes' : 'no');
   hud.set('eyes', eyes.length);
+  hud.set('story', `${Math.round(state.growth * 100)}%`);
   hud.set('error', errors.last || 'none');
   hud.set('fps', fps.tick());
 }
@@ -860,4 +936,4 @@ function updateHud() {
 resize();
 buildPanel();
 gsap.ticker.add(render);
-setInput('face');
+setInput('face').then(() => state.input === 'face' && !calib && flash('press C to calibrate the eye tracking (5 dots)', 5));
