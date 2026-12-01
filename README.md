@@ -203,6 +203,32 @@ The previous version (bodyPose, wrists, sideways net) is kept in `09-break-out/v
 "copy settings" copies them to the clipboard: paste them over `DEFAULTS` at the top of the demo code
 in `script.js` to make them permanent. "defaults" goes back to the values in the code.
 
+## 10 · Crowd (`experiments/10-crowd/`)
+
+For the fold / intro, replicating the reference recording: you, as a plain dark silhouette, in the
+middle of a moving pattern of people. The pattern is halftone dots in blue / green-olive / red
+families (light at the edges, dark in the middle, diagonal hatching in the blue), with solid black,
+orange, red and olive blocks (vertical gradients) in some of the cores. The people are warped into
+the pattern and slowly come and go, so you only sometimes see a person in it.
+
+- **You:** tracked with bodyPose (points it can't see are guessed from your shoulders), or a still
+  figure with the mouse. You fade in only once the tracking has been steady for half a second; if
+  it drops out you stay a moment, then fade out slowly.
+- **The people:** made-up poses (standing, arms crossed, waving, hands in pockets) at different
+  depths, swaying and drifting; each belongs to a colour family (mostly blue).
+- **How it's drawn:** every person is a head circle, torso and limb capsules from 17 points. On a
+  coarse grid, each cell measures its noise-warped distance to the people, plus noise patches: that's
+  the field. Dots are drawn where the field beats a Bayer threshold, bigger and darker where it's
+  dense; blocks go where it's densest.
+
+| Key | |
+|---|---|
+| `B` `M` | bodyPose / still figure |
+| `R` | new crowd |
+| `P` | tweak panel (background, dot spacing, solid blocks, diagonal hatching, figures ↔ pattern, patches, people come and go, number, size, movement, fade-in) |
+| `K` | skeletons |
+| `V` | camera preview |
+
 ## App skeleton (`app/`)
 
 The structure of the final application, with state handling already working:
