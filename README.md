@@ -216,6 +216,10 @@ gives a field on a coarse grid. Dots are drawn where the field beats a Bayer thr
 black where it's dense, small and grey where it's thin. A second, sparse noise decides where red shows
 up; mid-tones get diagonal hatching.
 
+**Kept light:** the noise is computed on a coarse grid and only every other frame, the field on
+screen eases toward it, and the dot pattern itself is fixed, so it moves smoothly instead of
+flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in testing.
+
 | Key | |
 |---|---|
 | `L` | light / dark |

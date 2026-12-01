@@ -10,6 +10,10 @@
 // A second, sparse noise decides where red shows up. Mid-tones get diagonal hatching.
 // The cursor gently pushes the pattern aside.
 //
+// Kept light: the noise is computed on a coarse grid and only every other frame; the
+// field on screen eases toward it, and the dot pattern itself is fixed, so it changes
+// smoothly instead of flickering. All dots are drawn in 4 fills (one per colour).
+//
 //   L = light / dark   R = new pattern   P = panel
 //
 // Everything that shapes the look is in DEFAULTS and in the panel.
@@ -88,7 +92,7 @@ const DEFAULTS = {
   stretch: 2.2, // vertical stretch: tall shapes, now and then like a person
   density: 0.56, // how much of the screen is covered
   warp: 1.2, // how much the noise curls into itself
-  speed: 0.05, // how fast it flows
+  speed: 0.04, // how fast it flows
   accent: 0.35, // how much red shows up
   hatch: 0.6, // diagonal hatching in the mid-tones
   clearMiddle: 0.45, // calmer middle for a title (0 = no)
@@ -114,7 +118,7 @@ const PANEL = [
   { key: 'fadeIn', label: 'fade in (s)', min: 0.2, max: 6, step: 0.1 },
 ];
 
-const STORAGE_KEY = 'noise-pattern-v3';
+const STORAGE_KEY = 'noise-pattern-v4';
 const params = { ...DEFAULTS };
 try {
   Object.assign(params, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
@@ -169,6 +173,8 @@ const G = 2; // the field is computed on a coarse grid (2×2 dots share one valu
 let gc = 0;
 let gr = 0;
 let field = null;
+let target = null;
+let frame = 0;
 let red = null;
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -185,6 +191,7 @@ function rebuild() {
   gc = Math.ceil(cols / G) + 1;
   gr = Math.ceil(rows / G) + 1;
   field = new Float32Array(gc * gr);
+  target = new Float32Array(gc * gr);
   red = new Uint8Array(gc * gr);
 }
 window.addEventListener('resize', resize);
@@ -222,9 +229,11 @@ function render(time, deltaMs) {
   mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 6);
   const pushR = Math.min(W, H) * 0.22;
 
-  // 1. the field: domain-warped noise
+  // 1. the field: domain-warped noise. Recomputed every other frame (half the work);
+  //    the field on screen eases toward it every frame, so it stays smooth.
   const thr = 1 - params.density;
-  for (let r = 0; r < gr; r++) {
+  frame++;
+  if (frame % 2 === 0) for (let r = 0; r < gr; r++) {
     for (let c = 0; c < gc; c++) {
       let x = c * gs;
       let y = r * gs;
@@ -244,10 +253,10 @@ function render(time, deltaMs) {
       // warp: sample the noise through another noise, so it curls and flows
       const qx = fbm(px + t, py - t * 0.7);
       const qy = fbm(px + 5.2 - t * 0.6, py + 1.3 + t * 0.4);
-      let v = fbm(px + params.warp * qx * 2, py + params.warp * qy * 2 - t * 0.5);
+      let v = fbm(px + params.warp * qx * 2, py + params.warp * qy * 2); // moves only through the warp: no uniform slide
       v = smooth((v - thr) / 0.22);
       // finer grain inside the shapes, so they're not flat
-      v *= 0.84 + 0.16 * noise(x * 0.045 + t * 3, y * 0.06 - t * 2);
+      v *= 0.84 + 0.16 * noise(x * 0.045 + t * 0.6, y * 0.06 + t * 0.4);
       // calmer middle (for a title)
       if (params.clearMiddle > 0) {
         const ex = (c * gs / W - 0.5) / 0.32;
@@ -255,11 +264,14 @@ function render(time, deltaMs) {
         v *= 1 - params.clearMiddle * (1 - smooth(Math.hypot(ex, ey) - 0.3));
       }
       const i = r * gc + c;
-      field[i] = v * scene.amount;
+      target[i] = v * scene.amount;
       // red: a sparse second noise, only inside the pattern
-      red[i] = params.accent > 0 && v > 0.3 && noise(x * 0.03 + 40 + t * 4, y * 0.03 - t * 3) > 1 - params.accent * 0.24 ? 1 : 0; // small, scattered clusters
+      red[i] = params.accent > 0 && v > 0.3 && noise(x * 0.03 + 40 + t * 0.8, y * 0.03 + t * 0.5) > 1 - params.accent * 0.24 ? 1 : 0; // small, scattered clusters
     }
   }
+
+  const ease = Math.min(1, dt * 5);
+  for (let i = 0; i < field.length; i++) field[i] += (target[i] - field[i]) * ease;
 
   // 2. dots: bigger and black where dense, small and grey where thin
   ctx.fillStyle = look.bg;
@@ -267,13 +279,12 @@ function render(time, deltaMs) {
   const pMain = new Path2D();
   const pGrey = [new Path2D(), new Path2D()];
   const pRed = new Path2D();
-  const crawl = Math.floor(time * 5);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const i = Math.floor(r / G) * gc + Math.floor(c / G);
       const v = field[i];
       if (v < 0.03) continue;
-      const th = BAYER[((r + crawl) % 4) * 4 + ((c + (crawl >> 1)) % 4)];
+      const th = BAYER[(r % 4) * 4 + (c % 4)]; // fixed pattern: dots only change as the field moves
       if (v < th * 0.9) continue;
       if (v > 0.2 && v < 0.6 && (c + r) % 3 === 0 && th < params.hatch) continue; // diagonal hatching
       const size = s * (0.28 + Math.min(1, v) * 0.42);
