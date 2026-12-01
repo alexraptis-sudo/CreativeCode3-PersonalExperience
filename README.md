@@ -226,6 +226,31 @@ flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in
 | `R` | new pattern |
 | `P` | tweak panel (dot spacing, red accent, hatching, scale, vertical stretch, density, curl, speed, calm middle, cursor push, fade-in) |
 
+## 11 · It builds slow (`experiments/11-builds-slow/`)
+
+For chapter 02. The noise (same kind as demo 10) creeps in from the edges of the screen, but only
+while you're **not looking**. Look at the screen and everything freezes, even the noise's own movement.
+Look away and it grows, so every time you come back more of the screen has been taken. The lines of
+the story appear as it grows (only while you're looking, so they're just *there* when you come back).
+
+**Eye tracking with faceMesh** (with `refineLandmarks`, which adds the irises):
+- **gaze:** where each iris sits between the corners of its eye (0 = centre), both eyes averaged
+- **head turn:** where the nose sits between the two sides of the face
+- **eyes open:** lid distance compared to eye width
+- You count as *looking* when a face is found, your eyes are open and both gaze and head turn are
+  within their limits, compared to your own "looking at the screen" (press `C` while looking at the
+  middle of the screen; it's remembered). Looking away has to last `away after` seconds to count.
+
+**Mouse fallback:** it creeps while the mouse sits still.
+
+| Key | |
+|---|---|
+| `F` `M` | faceMesh / mouse |
+| `C` | calibrate: look at the middle of the screen and press |
+| `R` | start over |
+| `P` | tweak panel (grow speed, away delay, gaze and head-turn limits, mouse idle time, look) |
+| `V` | small camera view with the eye points; the bar under it is green while you count as looking |
+
 ## App skeleton (`app/`)
 
 The structure of the final application, with state handling already working:
