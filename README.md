@@ -203,31 +203,24 @@ The previous version (bodyPose, wrists, sideways net) is kept in `09-break-out/v
 "copy settings" copies them to the clipboard: paste them over `DEFAULTS` at the top of the demo code
 in `script.js` to make them permanent. "defaults" goes back to the values in the code.
 
-## 10 · Crowd (`experiments/10-crowd/`)
+## 10 · Noise pattern (`experiments/10-crowd/`)
 
-For the fold / intro, replicating the reference recording: you, as a plain dark silhouette, in the
-middle of a moving pattern of people. The pattern is halftone dots in blue / green-olive / red
-families (light at the edges, dark in the middle, diagonal hatching in the blue), with solid black,
-orange, red and olive blocks (vertical gradients) in some of the cores. The people are warped into
-the pattern and slowly come and go, so you only sometimes see a person in it.
+For the fold / start of the experience: a slow, abstract halftone noise in the site palette. Black
+dots as the main colour, grey as the secondary, red as a sparse accent. No figures are drawn: the
+noise is just stretched a little vertically, so now and then a shape reads like a person by accident.
+The middle stays calmer so a title can sit on top, and the cursor gently pushes the pattern aside.
+Light or dark. No camera, no ml5.
 
-- **You:** tracked with bodyPose (points it can't see are guessed from your shoulders), or a still
-  figure with the mouse. You fade in only once the tracking has been steady for half a second; if
-  it drops out you stay a moment, then fade out slowly.
-- **The people:** made-up poses (standing, arms crossed, waving, hands in pockets) at different
-  depths, swaying and drifting; each belongs to a colour family (mostly blue).
-- **How it's drawn:** every person is a head circle, torso and limb capsules from 17 points. On a
-  coarse grid, each cell measures its noise-warped distance to the people, plus noise patches: that's
-  the field. Dots are drawn where the field beats a Bayer threshold, bigger and darker where it's
-  dense; blocks go where it's densest.
+**How it works:** domain-warped noise (noise sampled through another noise, so it flows and curls)
+gives a field on a coarse grid. Dots are drawn where the field beats a Bayer threshold: bigger and
+black where it's dense, small and grey where it's thin. A second, sparse noise decides where red shows
+up; mid-tones get diagonal hatching.
 
 | Key | |
 |---|---|
-| `B` `M` | bodyPose / still figure |
-| `R` | new crowd |
-| `P` | tweak panel (background, dot spacing, solid blocks, diagonal hatching, figures ↔ pattern, patches, people come and go, number, size, movement, fade-in) |
-| `K` | skeletons |
-| `V` | camera preview |
+| `L` | light / dark |
+| `R` | new pattern |
+| `P` | tweak panel (dot spacing, red accent, hatching, scale, vertical stretch, density, curl, speed, calm middle, cursor push, fade-in) |
 
 ## App skeleton (`app/`)
 
