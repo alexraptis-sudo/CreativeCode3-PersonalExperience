@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>11 · It builds slow</title>
+    <link rel="stylesheet" href="./style.css" />
+    <!-- ml5 is loaded as a classic script: it puts `ml5` on window -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body class="demo">
+    <canvas class="stage" id="stage"></canvas>
+    <div class="lines" id="lines"></div>
+    <p class="flash" id="flash"></p>
+    <!-- the camera stays hidden; V shows a small mirrored view with the eye points -->
+    <video id="video" class="off" playsinline muted></video>
+    <canvas id="eyes" class="off" width="240" height="180"></canvas>
+    <div class="hud" id="hud"></div>
+    <aside class="panel hidden" id="panel"></aside>
+    <div class="notice" id="notice"></div>
+    <a class="back" href="../../index.html">← all experiments</a>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>
