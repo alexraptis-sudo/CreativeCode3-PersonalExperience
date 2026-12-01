@@ -1,9 +1,10 @@
 // 11 · IT BUILDS SLOW
-// The noise only creeps in while you're NOT looking. faceMesh works as a simple eye
+// ASCII eyes only come while you're NOT looking. faceMesh works as a simple eye
 // tracker: it checks where your irises sit between the corners of your eyes, and which
-// way your head is turned. Look at the screen and everything freezes. Look away and it
-// grows, so every time you come back, more of the screen has been taken. The lines of
-// the story appear as it grows. You never actually see it happen.
+// way your head is turned. Look away and eyes slowly appear all over the screen, more
+// the longer you're away, looking at the text or at your cursor. Look back and they all
+// turn to stare straight at you, then slowly close and disappear. The lines of the story
+// appear as it builds up.
 //
 // "Looking" = a face is found, eyes are open, the head isn't turned too far and the
 // irises aren't too far to one side (all compared to your own "looking at the screen",
@@ -253,20 +254,32 @@ const rate = new RateCounter();
 // ---------- settings ----------
 
 const DEFAULTS = {
-  growPerSecond: 0.07, // how fast it creeps while you look away (1 = full screen)
-  awayAfter: 0.25, // seconds of looking away before it starts creeping
+  growPerSecond: 0.07, // how fast the story moves on while you look away (1 = all of it)
+  awayAfter: 0.25, // seconds of looking away before it counts
   gazeLimit: 0.16, // how far the irises can move off-centre and still count as looking
   turnLimit: 0.22, // how far the head can turn and still count as looking
-  mouseIdle: 1.2, // mouse: seconds without moving before it creeps
-  cell: 6, // px per dot
-  density: 0.52,
-  accent: 0.35, // red
+  mouseIdle: 1.2, // mouse: seconds without moving before it counts as looking away
+  maxEyes: 36, // eyes on screen when it's at its worst
+  spawnRate: 3, // new eyes per second while you look away (more as it grows)
+  eyeSize: 11, // px (font size of the eye characters)
+  fadeIn: 1.6, // seconds for an eye to appear
+  stare: 0.9, // seconds they stare at you before closing
+  closeTime: 1.4, // seconds to close
+  redShare: 0.15, // share of eyes with a red pupil
   look: 'dark',
 };
 
 const PANEL = [
-  { group: 'the creep' },
-  { key: 'growPerSecond', label: 'grows per second away', min: 0.01, max: 0.3, step: 0.005 },
+  { group: 'eyes' },
+  { key: 'maxEyes', label: 'max eyes', min: 4, max: 80, step: 1 },
+  { key: 'spawnRate', label: 'new eyes per second', min: 0.5, max: 12, step: 0.5 },
+  { key: 'eyeSize', label: 'eye size', min: 6, max: 22, step: 1 },
+  { key: 'fadeIn', label: 'fade in (s)', min: 0.2, max: 5, step: 0.1 },
+  { key: 'stare', label: 'stare at you (s)', min: 0, max: 3, step: 0.1 },
+  { key: 'closeTime', label: 'close (s)', min: 0.2, max: 4, step: 0.1 },
+  { key: 'redShare', label: 'red pupils', min: 0, max: 1, step: 0.01 },
+  { group: 'the build-up' },
+  { key: 'growPerSecond', label: 'story per second away', min: 0.01, max: 0.3, step: 0.005 },
   { key: 'awayAfter', label: 'away after (s)', min: 0, max: 2, step: 0.05 },
   { group: 'eye tracking' },
   { key: 'gazeLimit', label: 'iris off-centre limit', min: 0.04, max: 0.4, step: 0.01 },
@@ -274,12 +287,9 @@ const PANEL = [
   { key: 'mouseIdle', label: 'mouse idle (s)', min: 0.2, max: 4, step: 0.1 },
   { group: 'look' },
   { key: 'look', label: 'background', options: ['dark', 'light'] },
-  { key: 'cell', label: 'dot spacing', min: 3, max: 14, step: 1, rebuild: true },
-  { key: 'density', label: 'density', min: 0.2, max: 0.95, step: 0.01 },
-  { key: 'accent', label: 'red accent', min: 0, max: 1, step: 0.01 },
 ];
 
-const STORAGE_KEY = 'builds-slow-v2';
+const STORAGE_KEY = 'builds-slow-v4';
 const params = { ...DEFAULTS };
 try {
   Object.assign(params, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
@@ -295,8 +305,8 @@ function saveParams() {
 }
 
 const LOOKS = {
-  light: { bg: '#f4f3ef', fg: '#0b0b0d', main: '#0b0b0d', greys: ['#b9b7b1', '#77756f'], accent: '#ff2a1f' },
-  dark: { bg: '#0b0b0d', fg: '#e6e4dd', main: '#a9a7a0', greys: ['#2e2d2b', '#5a5955'], accent: '#ff2a1f' },
+  light: { bg: '#f4f3ef', fg: '#0b0b0d', eye: '#77756f', pupil: '#0b0b0d', accent: '#ff2a1f', dim: '#4a4946', mid: '#8a8882' },
+  dark: { bg: '#0b0b0d', fg: '#e6e4dd', eye: '#9a9892', pupil: '#e6e4dd', accent: '#ff2a1f', dim: '#4a4946', mid: '#8a8882' },
 };
 
 // the story: lines appear as the noise grows (`at` = how far it has grown)
@@ -319,7 +329,6 @@ const state = {
   growth: 0, // 0 → 1: how much of the screen the noise has taken
   watching: true,
   awayFor: 0,
-  clock: 0, // the noise's own time: only runs while you're not watching
 };
 const eye = {
   found: false,
@@ -436,7 +445,13 @@ function fallback(message) {
   lastMouseMove = performance.now();
   showNotice(`${message} Switched to mouse: it creeps while the mouse sits still.`, 'Try the camera again', () => setInput('face'));
 }
-window.addEventListener('pointermove', () => (lastMouseMove = performance.now()));
+const cursor = { x: -1, y: -1, seen: false };
+window.addEventListener('pointermove', (e) => {
+  lastMouseMove = performance.now();
+  cursor.x = e.clientX;
+  cursor.y = e.clientY;
+  cursor.seen = true;
+});
 
 // ---------- the story lines ----------
 
@@ -454,14 +469,14 @@ function updateLines() {
     // a new line only appears while you're looking: you come back and it's there
     gsap.to(lineEls[shown], { opacity: 1, y: 0, duration: 1.4, ease: 'sine.out', delay: shown < 2 ? 0.6 + shown * 1.2 : 0 });
     // older lines dim (the text, not its background, so they stay readable over the noise)
-    lineEls.slice(0, shown).forEach((el, i) => gsap.to(el, { color: i < shown - 2 ? '#4a4946' : '#8a8882', duration: 1.4 }));
+    lineEls.slice(0, shown).forEach((el, i) => gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 1.4 }));
     shown++;
   }
 }
 
 function reset() {
   state.growth = 0;
-  state.clock = 0;
+  eyes = [];
   shown = 0;
   gsap.killTweensOf(lineEls);
   gsap.set(lineEls, { opacity: 0, y: 10, color: '' });
@@ -473,41 +488,82 @@ function flash(text) {
   gsap.fromTo(el, { opacity: 1 }, { opacity: 0, duration: 0.8, delay: 1.5 });
 }
 
-// ---------- the noise (same kind as demo 10, creeping in from the edges) ----------
+// ---------- ASCII eyes ----------
+// Each eye is a small grid of characters (EYE_COLS × EYE_ROWS), shaded like the reference:
+// an almond shape with brighter lid lines, a dense iris of heavy characters, a dark pupil
+// with a highlight, a sparse white, and a faint halo of dots around it. The iris moves
+// smoothly inside the eye; closing brings the top lid down over it. Each row is drawn as
+// one string (plus one for the iris), so an eye costs ~14 fillText calls.
+const EYE_COLS = 19;
+const EYE_ROWS = 7;
+const RAMP = " .,:;clodxkO0KXWM"; // light → heavy
+const CHAR_ASPECT = 0.55; // a character is roughly this wide compared to its height
 
-let seed = Math.random() * 1000;
-function hash(x, y) {
-  let h = (x * 374761393 + y * 668265263 + Math.floor(seed) * 982451653) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+// how heavy the character at (u, v) is, and whether it belongs to the iris
+// u: -1..1 across the eye, v: -1..1 top to bottom; px, py: pupil offset; open: 0..1
+function shadeEye(u, v, px, py, open, seed) {
+  const w = Math.max(0, 1 - u * u);
+  const top = -0.92 * open * Math.pow(w, 0.75) + 0.6 * (1 - open) * w; // the top lid comes down as it closes
+  const bottom = 0.6 * Math.pow(w, 0.9);
+  const inside = v > top && v < bottom;
+  const dTop = Math.abs(v - top);
+  const dBottom = Math.abs(v - bottom);
+  // lid lines: the top one heavier (lashes), the bottom one lighter
+  if (w > 0.02 && dTop < 0.16) return [0.55 + 0.35 * w * (1 - dTop / 0.16), false];
+  if (w > 0.02 && dBottom < 0.13 && open > 0.08) return [0.3 + 0.25 * w * (1 - dBottom / 0.13), false];
+  if (!inside) {
+    // a faint halo of dots around the eye
+    const halo = Math.min(Math.abs(v - top), Math.abs(v - bottom), Math.max(0, Math.abs(u) - 1) * 3);
+    const h = Math.sin(u * 91.7 + v * 47.3 + seed) * 43758.5453;
+    return halo < 0.45 && h - Math.floor(h) < 0.35 ? [0.08, false] : [0, false];
+  }
+  // iris + pupil
+  const du = (u - px) / 0.42;
+  const dv = ((v - py) * CHAR_ASPECT * 2.2) / 0.42;
+  const d = Math.hypot(du, dv);
+  if (d < 1) {
+    if (d < 0.36) {
+      // pupil: dark, with a small highlight up and to the side
+      if (Math.hypot(du + 0.12, dv + 0.12) < 0.13) return [0.6, true];
+      return [0, true];
+    }
+    const ring = 1 - Math.abs(d - 0.68) / 0.32; // heaviest in the middle of the iris
+    return [0.6 + 0.4 * ring, true];
+  }
+  // the white: sparse
+  return [0.06 + 0.06 * (1 - Math.abs(u)), false];
 }
-function noise(x, y) {
-  const xi = Math.floor(x);
-  const yi = Math.floor(y);
-  const xf = x - xi;
-  const yf = y - yi;
-  const u = xf * xf * (3 - 2 * xf);
-  const v = yf * yf * (3 - 2 * yf);
-  const a = hash(xi, yi);
-  const b = hash(xi + 1, yi);
-  const c = hash(xi, yi + 1);
-  const d = hash(xi + 1, yi + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+
+function eyeRows(e) {
+  const rows = [];
+  const iris = [];
+  for (let r = 0; r < EYE_ROWS; r++) {
+    let line = '';
+    let irisLine = '';
+    const v = ((r + 0.5) / EYE_ROWS) * 2 - 1;
+    for (let c = 0; c < EYE_COLS; c++) {
+      const u = ((c + 0.5) / EYE_COLS) * 2 - 1;
+      const [val, isIris] = shadeEye(u, v, e.px, e.py, e.open, e.wobble);
+      const ch = val <= 0.02 ? ' ' : RAMP[Math.min(RAMP.length - 1, Math.max(1, Math.round(val * (RAMP.length - 1))))];
+      if (isIris) {
+        line += ' ';
+        irisLine += ch;
+      } else {
+        line += ch;
+        irisLine += ' ';
+      }
+    }
+    rows.push(line);
+    iris.push(irisLine);
+  }
+  return { rows, iris };
 }
-const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.03 + 5.2, y * 2.03 + 1.3) * 0.3 + noise(x * 4.1 + 9.7, y * 4.1 + 3.1) * 0.15;
-const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+let eyes = []; // { x, y, alpha, open, px, py, target, red, mode, timer }
 
 let W = 0;
 let H = 0;
-let cols = 0;
-let rows = 0;
-const G = 2;
-let gc = 0;
-let gr = 0;
-let field = null;
-let target = null;
-let red = null;
-let frame = 0;
+let charW = 9;
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth;
@@ -515,20 +571,125 @@ function resize() {
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  rebuild();
 }
-function rebuild() {
-  cols = Math.ceil(W / params.cell);
-  rows = Math.ceil(H / params.cell);
-  gc = Math.ceil(cols / G) + 1;
-  gr = Math.ceil(rows / G) + 1;
-  field = new Float32Array(gc * gr);
-  target = new Float32Array(gc * gr);
-  red = new Uint8Array(gc * gr);
-}
+function rebuild() {}
 window.addEventListener('resize', resize);
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const textBox = () => linesEl.getBoundingClientRect();
+
+// a new eye somewhere free: not on the text, not on another eye
+function spawn() {
+  const size = params.eyeSize;
+  const ew = charW * EYE_COLS;
+  const eh = size * EYE_ROWS;
+  const box = textBox();
+  for (let tries = 0; tries < 30; tries++) {
+    const x = ew / 2 + Math.random() * (W - ew);
+    const y = eh / 2 + Math.random() * (H - eh);
+    const onText = x > box.left - ew * 0.6 && x < box.right + ew * 0.6 && y > box.top - eh * 0.8 && y < box.bottom + eh * 0.8;
+    if (onText) continue;
+    if (eyes.some((e) => Math.abs(e.x - x) < ew * 1.1 && Math.abs(e.y - y) < eh * 1.1)) continue;
+    eyes.push({
+      x, y,
+      alpha: 0,
+      open: 1,
+      px: 0, py: 0,
+      target: Math.random() < 0.5 ? 'text' : 'cursor', // what it looks at
+      red: Math.random() < params.redShare,
+      mode: 'looking', // looking → caught (stares at you) → closing → gone
+      timer: 0,
+      wobble: Math.random() * 10,
+    });
+    return;
+  }
+}
+
+let spawnAcc = 0;
+function updateEyes(dt, time) {
+  const box = textBox();
+  const textX = box.left + box.width / 2;
+  const textY = box.top + box.height / 2;
+  const maxOff = 0.42; // how far the iris can move inside the eye (eye units)
+
+  if (!state.watching) {
+    // away: eyes keep appearing, faster and more of them as it builds up
+    const want = Math.round(params.maxEyes * (0.25 + 0.75 * state.growth));
+    spawnAcc += dt * params.spawnRate * (0.5 + state.growth);
+    while (spawnAcc >= 1) {
+      spawnAcc -= 1;
+      if (eyes.filter((e) => e.mode === 'looking').length < want) spawn();
+    }
+  } else {
+    spawnAcc = 0;
+  }
+
+  for (const e of eyes) {
+    e.timer += dt;
+    let tx = 0;
+    let ty = 0;
+    if (!state.watching) {
+      // looking at the text or your cursor; caught eyes open up again if you look away again
+      if (e.mode !== 'looking') {
+        e.mode = 'looking';
+        e.timer = 0;
+      }
+      e.alpha = Math.min(1, e.alpha + dt / params.fadeIn);
+      e.open = Math.min(1, e.open + dt * 2);
+      const aimX = e.target === 'cursor' && cursor.seen ? cursor.x : textX;
+      const aimY = e.target === 'cursor' && cursor.seen ? cursor.y : textY;
+      const dx = aimX - e.x;
+      const dy = aimY - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      tx = (dx / d) * maxOff * Math.min(1, d / 200);
+      ty = (dy / d) * 0.22 * Math.min(1, d / 200);
+      // a small restless twitch
+      tx += Math.sin(time * 1.3 + e.wobble) * 0.03;
+    } else {
+      // you looked back: they stare straight at you, then slowly close and disappear
+      if (e.mode === 'looking') {
+        e.mode = 'caught';
+        e.timer = -Math.random() * 0.3;
+      }
+      if (e.mode === 'caught' && e.timer > params.stare) {
+        e.mode = 'closing';
+        e.timer = -Math.random() * 0.8; // they don't all close at once
+      }
+      if (e.mode === 'closing' && e.timer > 0) {
+        e.open = Math.max(0, e.open - dt / params.closeTime);
+        if (e.open === 0) e.alpha = Math.max(0, e.alpha - dt / 0.6);
+      }
+      tx = 0;
+      ty = 0;
+    }
+    const k = Math.min(1, dt * (e.mode === 'looking' ? 4 : 10)); // snapping to you is quicker
+    e.px += (tx - e.px) * k;
+    e.py += (ty - e.py) * k;
+  }
+  eyes = eyes.filter((e) => e.alpha > 0.01 || e.mode === 'looking');
+}
+
+function drawEyes() {
+  const look = LOOKS[params.look];
+  const size = params.eyeSize;
+  ctx.font = `600 ${size}px ui-monospace, 'SF Mono', Menlo, monospace`;
+  charW = ctx.measureText('M').width;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const lh = size; // tight rows, like the reference
+  for (const e of eyes) {
+    if (e.alpha <= 0.01) continue;
+    const { rows, iris } = eyeRows(e);
+    const x0 = e.x - (EYE_COLS * charW) / 2;
+    const y0 = e.y - ((EYE_ROWS - 1) * lh) / 2;
+    ctx.globalAlpha = e.alpha;
+    ctx.fillStyle = look.eye;
+    rows.forEach((row, i) => ctx.fillText(row, x0, y0 + i * lh));
+    // the iris: brighter, and red for some eyes; it stares a bit harder when it's caught
+    ctx.fillStyle = e.red ? look.accent : look.pupil;
+    iris.forEach((row, i) => ctx.fillText(row, x0, y0 + i * lh));
+  }
+  ctx.globalAlpha = 1;
+}
 
 function render(time, deltaMs) {
   const dt = Math.min(0.05, deltaMs / 1000);
@@ -538,81 +699,16 @@ function render(time, deltaMs) {
   const watchingNow = isWatching(now);
   state.awayFor = watchingNow ? 0 : state.awayFor + dt;
   state.watching = state.awayFor < params.awayAfter;
-  if (!state.watching) {
-    state.growth = Math.min(1, state.growth + params.growPerSecond * dt);
-    state.clock += dt; // the noise only moves while you're away
-  }
+  if (!state.watching) state.growth = Math.min(1, state.growth + params.growPerSecond * dt);
   if (state.watching) updateLines();
 
   const look = LOOKS[params.look];
-  const s = params.cell;
-  const gs = s * G;
-  const t = state.clock * 0.05;
-  const sc = 0.0045;
-  const sy = sc / 1.8;
-  const thr = 1 - params.density;
-  const reach = 0.06 + state.growth * 0.94; // how far in from the edges it has come (1 = everywhere)
-
-  frame++;
-  if (frame % 2 === 0) {
-    for (let r = 0; r < gr; r++) {
-      for (let c = 0; c < gc; c++) {
-        const x = c * gs;
-        const y = r * gs;
-        // creeping in from the edges, with a ragged front
-        const edge = Math.min(x / W, 1 - x / W, y / H, 1 - y / H) * 2; // 0 at the edge, 1 in the middle
-        const front = reach - edge + (fbm(x * 0.006 + 20, y * 0.006 + t) - 0.5) * 0.3;
-        const mask = smooth(front / 0.12);
-        let v = 0;
-        if (mask > 0.01) {
-          const px = x * sc;
-          const py = y * sy;
-          const qx = fbm(px + t, py - t * 0.7);
-          const qy = fbm(px + 5.2 - t * 0.6, py + 1.3 + t * 0.4);
-          v = smooth((fbm(px + qx * 2.4, py + qy * 2.4) - thr) / 0.22) * mask;
-          // denser close to the front: it's thickest where it's just arrived
-          v = Math.min(1, v + smooth(1 - Math.abs(front) / 0.15) * 0.25 * mask);
-        }
-        const i = r * gc + c;
-        target[i] = v;
-        red[i] = params.accent > 0 && v > 0.3 && noise(x * 0.03 + 40 + t * 0.8, y * 0.03 + t * 0.5) > 1 - params.accent * 0.24 ? 1 : 0;
-      }
-    }
-  }
-  const ease = Math.min(1, dt * 5);
-  for (let i = 0; i < field.length; i++) field[i] += (target[i] - field[i]) * ease;
-
-  ctx.fillStyle = look.bg;
-  ctx.fillRect(0, 0, W, H);
-  const pMain = new Path2D();
-  const pGrey = [new Path2D(), new Path2D()];
-  const pRed = new Path2D();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = Math.floor(r / G) * gc + Math.floor(c / G);
-      const v = field[i];
-      if (v < 0.03) continue;
-      const th = BAYER[(r % 4) * 4 + (c % 4)];
-      if (v < th * 0.9) continue;
-      if (v > 0.2 && v < 0.6 && (c + r) % 3 === 0 && th < 0.6) continue;
-      const size = s * (0.28 + Math.min(1, v) * 0.42);
-      const x = c * s + (s - size) / 2;
-      const y = r * s + (s - size) / 2;
-      if (red[i] && v > 0.45) pRed.rect(x, y, size, size);
-      else if (v > 0.62) pMain.rect(x, y, size, size);
-      else pGrey[v > 0.35 ? 1 : 0].rect(x, y, size, size);
-    }
-  }
-  ctx.fillStyle = look.greys[0];
-  ctx.fill(pGrey[0]);
-  ctx.fillStyle = look.greys[1];
-  ctx.fill(pGrey[1]);
-  ctx.fillStyle = look.main;
-  ctx.fill(pMain);
-  ctx.fillStyle = look.accent;
-  ctx.fill(pRed);
   document.body.style.setProperty('--fg', look.fg);
   document.body.style.setProperty('--bg', look.bg);
+  updateEyes(dt, time);
+  ctx.fillStyle = look.bg;
+  ctx.fillRect(0, 0, W, H);
+  drawEyes();
 
   if (!video.classList.contains('off')) drawEyeDebug();
   updateHud();
@@ -754,8 +850,9 @@ function updateHud() {
   hud.set('gaze x / y', isFace ? `${(eye.gazeX - eye.base.gazeX).toFixed(2)} / ${(eye.gazeY - eye.base.gazeY).toFixed(2)}` : '–');
   hud.set('head turn', isFace ? (eye.turn - eye.base.turn).toFixed(2) : '–');
   hud.set('eyes open', isFace ? eye.open.toFixed(2) : '–');
-  hud.set('watching', state.watching ? 'yes (frozen)' : 'NO (creeping)');
-  hud.set('grown', `${Math.round(state.growth * 100)}%`);
+  hud.set('watching', state.watching ? 'yes (they close)' : 'NO (they come)');
+  hud.set('story', `${Math.round(state.growth * 100)}%`);
+  hud.set('eyes', eyes.length);
   hud.set('error', errors.last || 'none');
   hud.set('fps', fps.tick());
 }

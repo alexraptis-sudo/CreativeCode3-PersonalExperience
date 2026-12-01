@@ -228,10 +228,13 @@ flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in
 
 ## 11 · It builds slow (`experiments/11-builds-slow/`)
 
-For chapter 02. The noise (same kind as demo 10) creeps in from the edges of the screen, but only
-while you're **not looking**. Look at the screen and everything freezes, even the noise's own movement.
-Look away and it grows, so every time you come back more of the screen has been taken. The lines of
-the story appear as it grows (only while you're looking, so they're just *there* when you come back).
+For chapter 02. ASCII eyes only come while you're **not looking**. Look away and they slowly fade in
+all over the screen (more, and faster, the longer you're away), their pupils following the text or
+your cursor. Look back and they all turn to stare straight at you, hold for a moment, then slowly
+close one by one (the top lid comes down over the iris) and disappear. Each eye is a small
+19×7 grid of characters shaded like a drawn eye (lid lines, a dense iris of heavy characters, a dark
+pupil, a sparse white, a faint halo of dots), drawn as a few strings per eye to keep it light. The lines of the story appear as it builds
+up (only while you're looking, so they're just *there* when you come back).
 
 **Eye tracking with faceMesh** (with `refineLandmarks`, which adds the irises):
 - **gaze:** where each iris sits between the corners of its eye (0 = centre), both eyes averaged
@@ -241,14 +244,14 @@ the story appear as it grows (only while you're looking, so they're just *there*
   within their limits, compared to your own "looking at the screen" (press `C` while looking at the
   middle of the screen; it's remembered). Looking away has to last `away after` seconds to count.
 
-**Mouse fallback:** it creeps while the mouse sits still.
+**Mouse fallback:** the eyes come while the mouse sits still.
 
 | Key | |
 |---|---|
 | `F` `M` | faceMesh / mouse |
 | `C` | calibrate: look at the middle of the screen and press |
 | `R` | start over |
-| `P` | tweak panel (grow speed, away delay, gaze and head-turn limits, mouse idle time, look) |
+| `P` | tweak panel (max eyes, new eyes per second, eye size, fade-in, stare and close times, red pupils, story speed, away delay, gaze and head-turn limits, mouse idle time, look) |
 | `V` | small camera view with the eye points; the bar under it is green while you count as looking |
 
 ## App skeleton (`app/`)
