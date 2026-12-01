@@ -1,16 +1,20 @@
 // 11 · IT BUILDS SLOW
-// While you read, ASCII eyes start to appear around the text: slowly at first, faster
-// the longer you keep reading. They watch the text (some watch where you look). To make
-// one go away you have to look at it: it turns to stare back at you, then slowly closes
-// and disappears. Looking at them takes the pressure off for a moment, then it builds again.
+// The longer you look at the screen, the more ASCII eyes gather around the text: slowly
+// at first, then faster. They watch the text (some watch your cursor). Look away and they
+// close, one by one, and disappear; look back and it starts again.
 //
-// faceMesh works as a rough eye tracker: where the irises sit in the eyes, plus which way
-// the head points, mapped to a point on the screen with a 5-dot calibration (C). It's not
-// precise, so looking "at" an eye means getting your gaze within a generous radius of it
-// for a moment. A faint ring shows where it thinks you look; it fills red while you hold
-// your gaze on an eye. Mouse fallback: the cursor is your gaze, hover over the eyes.
+// As the eyes add up, the newest story line scrambles into red prompts ("are they looking?",
+// "someone behind you is watching", "look back at them", "look away"…) to pull you into looking
+// away. A new line stays readable for a moment first; when the eyes are gone it goes back.
+// The prompts and the eye counts they show up at are in PROMPTS.
 //
-//   F = faceMesh   M = mouse   C = calibrate (5 dots: look at each, press space; Esc cancels)
+// faceMesh works as a simple eye tracker: it checks where your irises sit between the
+// corners of your eyes, and which way your head is turned. "Looking" = a face is found,
+// eyes are open, and the head isn't turned too far / the irises aren't too far to one side
+// (compared to your own "looking at the screen", measured with C).
+// Mouse fallback: moving the mouse counts as looking; leave it still to look away.
+//
+//   F = faceMesh   M = mouse   C = calibrate (look at the screen centre and press)
 //   R = start over   P = panel   V = camera + eye debug
 //
 // Everything that shapes the look and feel is in DEFAULTS and in the panel.
@@ -256,18 +260,19 @@ const rate = new RateCounter();
 // ---------- settings ----------
 
 const DEFAULTS = {
-  storyPerSecond: 0.035, // how fast the story moves on while you look at the screen (1 = all of it)
-  firstEyeAfter: 2.5, // seconds of looking before the first eye shows up
-  spawnRate: 0.3, // eyes per second at first...
-  spawnRamp: 0.12, // ...and how much faster it gets every second you keep looking
+  storyPerSecond: 0.06, // how fast the story moves on while you look at the screen (1 = all of it)
+  firstEyeAfter: 1, // seconds of looking before the first eye shows up
+  spawnRate: 0.9, // eyes per second at first...
+  spawnRamp: 0.35, // ...and how much faster it gets every second you keep looking
   maxEyes: 34,
-  awayAfter: 0.3, // seconds of looking away before it counts
+  readTime: 1.5, // seconds a new story line stays readable before it can turn into a prompt
+  awayAfter: 0.2, // seconds of looking away before it counts
   gazeLimit: 0.16, // how far the irises can move off-centre and still count as looking
   turnLimit: 0.22, // how far the head can turn and still count as looking
   mouseIdle: 1.2, // mouse: seconds without moving before it counts as looking away
   eyeSize: 11, // px (font size of the eye characters)
-  fadeIn: 2, // seconds for an eye to appear
-  closeTime: 1.1, // seconds to close once you look away
+  fadeIn: 0.7, // seconds for an eye to appear
+  closeTime: 0.45, // seconds to close once you look away
   redShare: 0.15, // share of eyes with a red iris
   look: 'dark',
 };
@@ -279,6 +284,7 @@ const PANEL = [
   { key: 'spawnRamp', label: 'speeds up by (per s)', min: 0, max: 0.6, step: 0.01 },
   { key: 'maxEyes', label: 'max eyes', min: 4, max: 80, step: 1 },
   { key: 'storyPerSecond', label: 'story per second', min: 0.005, max: 0.2, step: 0.005 },
+  { key: 'readTime', label: 'new line readable for (s)', min: 0, max: 6, step: 0.1 },
   { group: 'eyes' },
   { key: 'eyeSize', label: 'eye size', min: 6, max: 22, step: 1 },
   { key: 'fadeIn', label: 'fade in (s)', min: 0.2, max: 5, step: 0.1 },
@@ -293,15 +299,18 @@ const PANEL = [
   { key: 'look', label: 'background', options: ['dark', 'light'] },
 ];
 
-// the prompt under the story, by how many eyes there are
+// red prompts: the newest story line turns into these as the eyes add up: [eyes needed, text].
 const PROMPTS = [
   [1, 'are they looking?'],
-  [5, 'are they watching?'],
-  [11, 'who’s looking at me'],
-  [17, 'look away'],
+  [4, 'check if they’re looking'],
+  [8, 'are they watching?'],
+  [12, 'someone behind you is watching'],
+  [16, 'who’s looking at me'],
+  [20, 'look back at them'],
+  [24, 'look away'],
 ];
 
-const STORAGE_KEY = 'builds-slow-v6';
+const STORAGE_KEY = 'builds-slow-v7';
 const params = { ...DEFAULTS };
 try {
   Object.assign(params, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
@@ -477,12 +486,14 @@ const lineEls = LINES.map((l) => {
   return p;
 });
 let shown = 0;
+let lineShownAt = 0; // when the newest line appeared
 function updateLines() {
   while (shown < LINES.length && state.growth >= LINES[shown].at) {
     // a new line only appears while you're looking: you come back and it's there
-    gsap.to(lineEls[shown], { opacity: 1, y: 0, duration: 1.4, ease: 'sine.out', delay: shown < 2 ? 0.6 + shown * 1.2 : 0 });
+    gsap.to(lineEls[shown], { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: shown < 2 ? 0.3 + shown * 0.8 : 0 });
+    lineShownAt = performance.now() + (shown < 2 ? (0.3 + shown * 0.8) * 1000 : 0);
     // older lines dim (the text, not its background, so they stay readable over the noise)
-    lineEls.slice(0, shown).forEach((el, i) => gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 1.4 }));
+    lineEls.slice(0, shown).forEach((el, i) => i !== promptLine && gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 0.8 }));
     shown++;
   }
 }
@@ -490,6 +501,9 @@ function updateLines() {
 function reset() {
   state.growth = 0;
   state.lookingFor = 0;
+  promptLine = -1;
+  promptStep = -1;
+  lineEls.forEach((el, i) => (el.textContent = LINES[i].text));
   eyes = [];
   shown = 0;
   gsap.killTweensOf(lineEls);
@@ -649,7 +663,7 @@ function updateEyes(dt, time) {
         e.timer = 0;
       }
       e.alpha = Math.min(1, e.alpha + dt / params.fadeIn);
-      e.open = Math.min(1, e.open + dt * 1.5);
+      e.open = Math.min(1, e.open + dt * 4);
       const aimX = e.target === 'cursor' && cursor.seen ? cursor.x : textX;
       const aimY = e.target === 'cursor' && cursor.seen ? cursor.y : textY;
       const dx = aimX - e.x;
@@ -661,41 +675,52 @@ function updateEyes(dt, time) {
       // you looked away: they close, one by one, and disappear
       if (e.mode === 'looking') {
         e.mode = 'closing';
-        e.timer = -Math.random() * 0.9;
+        e.timer = -Math.random() * 0.35;
       }
       if (e.timer > 0) {
         e.open = Math.max(0, e.open - dt / params.closeTime);
-        if (e.open === 0) e.alpha = Math.max(0, e.alpha - dt / 0.4);
+        if (e.open === 0) e.alpha = Math.max(0, e.alpha - dt / 0.2);
       }
     }
-    const k = Math.min(1, dt * 4);
+    const k = Math.min(1, dt * 7);
     e.px += (tx - e.px) * k;
     e.py += (ty - e.py) * k;
   }
   eyes = eyes.filter((e) => e.alpha > 0.01 || e.mode === 'looking');
 }
 
-// ---------- the prompt: changes with how many eyes there are ----------
-const promptEl = document.getElementById('prompt');
-let promptText = '';
-function updatePrompt() {
+// ---------- prompts: story lines morph into red prompts as the eyes add up ----------
+// only the newest story line is taken over; when a new line arrives the old one goes back to the story
+let promptLine = -1; // which line is showing a prompt (-1 = none)
+let promptStep = -1; // which prompt it shows
+function morphTo(el, text, color) {
+  gsap.to(el, { duration: 0.6, scrambleText: { text, chars: '░▒▓/\\|_-=+*#·', speed: 0.8 }, color, ease: 'none', overwrite: true });
+}
+function lineColor(i) {
+  const look = LOOKS[params.look];
+  return i === shown - 1 ? look.fg : i < shown - 2 ? look.dim : look.mid;
+}
+function restoreLine() {
+  if (promptLine < 0) return;
+  morphTo(lineEls[promptLine], LINES[promptLine].text, lineColor(promptLine));
+  promptLine = -1;
+  promptStep = -1;
+}
+function updatePrompts() {
   const n = eyes.filter((e) => e.mode === 'looking' && e.alpha > 0.3).length;
-  let text = '';
-  for (const [min, t] of PROMPTS) if (n >= min) text = t;
-  if (text === promptText) return;
-  promptText = text;
-  const last = text === PROMPTS[PROMPTS.length - 1][1];
-  gsap.to(promptEl, {
-    duration: 1.1,
-    scrambleText: { text: text || ' ', chars: '░▒▓/\\\\|_-=+*#·', speed: 0.5 },
-    color: last ? LOOKS[params.look].accent : LOOKS[params.look].mid,
-    ease: 'none',
-    overwrite: true,
-  });
-  // the last one keeps pulsing, gently
-  gsap.killTweensOf(promptEl, 'opacity');
-  gsap.set(promptEl, { opacity: 1 });
-  if (last) gsap.to(promptEl, { opacity: 0.45, duration: 0.9, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+  const step = PROMPTS.filter(([min]) => n >= min).length - 1; // -1 = no prompt
+  const newest = shown - 1;
+  const readable = performance.now() - lineShownAt < params.readTime * 1000;
+  if (step < 0 || newest < 0) return restoreLine();
+  if (promptLine !== newest) {
+    if (readable) return restoreLine(); // give the new line a moment to be read first
+    restoreLine();
+    promptLine = newest;
+  } else if (step === promptStep) {
+    return;
+  }
+  promptStep = step;
+  morphTo(lineEls[newest], PROMPTS[step][1], LOOKS[params.look].accent);
 }
 
 function drawEyes() {
@@ -739,7 +764,7 @@ function render(time, deltaMs) {
   document.body.style.setProperty('--fg', look.fg);
   document.body.style.setProperty('--bg', look.bg);
   updateEyes(dt, time);
-  updatePrompt();
+  updatePrompts();
   ctx.fillStyle = look.bg;
   ctx.fillRect(0, 0, W, H);
   drawEyes();

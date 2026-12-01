@@ -231,9 +231,12 @@ flickering. All dots go out in 4 fills (one per colour). About 3 ms per frame in
 For chapter 02. The longer you look at the screen, the more ASCII eyes gather around the text:
 slowly at first, then faster. They watch the text (some watch your cursor). Look away and they
 close, one by one, and disappear; look back and it starts again. The story lines appear while you
-read. A prompt under the story scrambles to match how many eyes there are: "are they looking?" →
-"are they watching?" → "who's looking at me" → "look away" (red, pulsing). The prompts and the eye
-counts they show up at are in `PROMPTS` in script.js.
+read. As the eyes add up, the **newest story line** scrambles into **red prompts** to pull you into
+looking away: "are they looking?", "check if they're looking", "are they watching?", "someone behind
+you is watching", "who's looking at me", "look back at them", "look away". A new line stays readable
+for a moment first (`readTime`); when the next line arrives, the old one goes back to the story, and
+when the eyes are gone it goes back too. The prompts and the eye counts they show up at are in
+`PROMPTS` in script.js.
 
 Each eye is a small 19×7 grid of characters shaded like a drawn eye (lid lines, a dense iris of
 heavy characters, a dark pupil, a sparse white, a faint halo of dots), drawn as a few strings per
@@ -254,7 +257,7 @@ eye to keep it light. About 15% have a red iris.
 | `F` `M` | faceMesh / mouse |
 | `C` | calibrate: look at the middle of the screen and press |
 | `R` | start over |
-| `P` | tweak panel (first eye after, eyes per second and how fast it speeds up, max eyes, story speed, eye size, fade / close times, red irises, away delay, gaze and head-turn limits, mouse idle time, look) |
+| `P` | tweak panel (first eye after, eyes per second and how fast it speeds up, max eyes, story speed, how long a new line stays readable, eye size, fade / close times, red irises, away delay, gaze and head-turn limits, mouse idle time, look) |
 | `V` | small camera view with the eye points; the bar under it is green while you count as looking |
 
 ## App skeleton (`app/`)

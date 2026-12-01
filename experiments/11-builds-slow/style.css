@@ -217,5 +217,3 @@ body.demo { background: var(--bg, #0b0b0d); }
 /* the camera itself stays invisible (it still runs); the eye debug canvas shows it */
 #video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-/* the prompt under the story */
-.lines .prompt { order: 99; margin-top: 18px; font-size: 14px; letter-spacing: 0.08em; color: #8a8882; min-height: 1.4em; }
