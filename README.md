@@ -288,6 +288,20 @@ Type `__store.get()` in the console to see the state.
 
 Next step: replace each box with the real animation from the demos (03–07).
 
+## Final site (`site/`)
+
+The finished story, built to fit a single 60-second, unedited recording. The demos and app skeletons stay as they were.
+
+Flow: noise fold (demo 10, darker) → 02 it builds slow (demo 11, faceMesh) → 03 quick time events → 04 a social grave → 05 getting older → break-through (demo 09, handPose) → 06 seeing the sun → 07 remnants → 08 you can be you.
+
+- Nothing moves on by itself: **space** goes to the next chapter, **shift + space** goes back. On the fold, space starts with the camera.
+- **T** switches tempo: `video` (fast, for the 60 s recording) or `presentation` (×1.6 slower, for the live talk). Or open with `?tempo=presentation`.
+- **C** recalibrates the eye tracking, **H** hides the space hint.
+- The camera and both models load while you're on the fold; only one model runs at a time (faceMesh in 02, handPose at the break-through).
+- No camera, denied, or a model fails → a short notice and everything works with the mouse (moving = looking in 02, hold the button to push at the break-through).
+
+Files: `js/content.js` (all the text, edit words here), `core.js` (camera, models, errors), `fold.js`, `eyes.js`, `breakout.js`, `chapters.js` (the short animations), `main.js` (navigation, tempo, model switching).
+
 ## App skeleton v2 (`app-v2/`)
 
 The site in the ASCII / noise direction, built **interaction first**: every chapter is one scene you
