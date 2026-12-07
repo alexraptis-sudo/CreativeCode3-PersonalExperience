@@ -77,19 +77,28 @@ async function startWithCamera() {
     EyesScene.setInput('face');
     BreakScene.setInput('hand');
     MirrorScene.setInput('face');
-    // load both models now, so nothing waits later; the story can start once faceMesh is in
+    // faceMesh first, and warm it up (its first detection is the slow one: the graphics card
+    // gets ready), so that doesn't happen during the scroll into 02
     status('loading the eye tracking…');
-    const handLoading = (input.handLoading = loadHandPose()
-      .then(({ model }) => (input.hand = model))
-      .catch((err) => {
-        input.handFailed = true;
-        notice(`Hand tracking didn't load (${err.message}). The hand parts use the mouse.`);
-      }));
     const { model } = await loadFaceMesh();
     input.face = model;
+    status('getting ready…');
+    await warmUp(model);
     status('');
+    // handPose loads later, once the scroll into 02 is done, so the two don't compete
+    // (if a hand chapter comes before it's ready, it waits for it)
+    input.handLoading = new Promise((resolve) => {
+      gsap.delayedCall(3, () =>
+        loadHandPose()
+          .then(({ model }) => (input.hand = model))
+          .catch((err) => {
+            input.handFailed = true;
+            notice(`Hand tracking didn't load (${err.message}). The hand parts use the mouse.`);
+          })
+          .finally(resolve)
+      );
+    });
     begin();
-    await handLoading;
   } catch (err) {
     status('');
     useMouse(err.code ? cameraMessage(err) : err.message);
@@ -138,14 +147,48 @@ function stopModels() {
 const sections = [...document.querySelectorAll('.screen')];
 let current = 0;
 
+// one detection on the camera image before the story starts (with a time limit)
+function warmUp(model) {
+  return Promise.race([
+    new Promise((resolve) => {
+      try {
+        model.detect(video, () => resolve());
+      } catch {
+        resolve();
+      }
+    }),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]);
+}
+
 function begin() {
   document.body.dataset.phase = 'story';
+  FoldScene.stop(); // stop drawing the noise right away: the scroll gets the whole frame
   goTo(1);
 }
 
+// models start detecting only once a scroll has finished, so scrolling stays smooth
+let scrolling = false;
+let afterScroll = [];
+function whenSettled(fn) {
+  if (scrolling) afterScroll.push(fn);
+  else fn();
+}
 function goTo(i) {
   i = Math.max(0, Math.min(sections.length - 1, i));
-  gsap.to(window, { scrollTo: { y: sections[i], autoKill: false }, duration: 1.5 * tempo(), ease: 'power2.inOut' });
+  scrolling = true;
+  gsap.to(window, {
+    scrollTo: { y: sections[i], autoKill: false },
+    duration: 1.5 * tempo(),
+    ease: 'power2.inOut',
+    overwrite: true,
+    onComplete: () => {
+      scrolling = false;
+      const fns = afterScroll;
+      afterScroll = [];
+      fns.forEach((fn) => fn());
+    },
+  });
 }
 
 // what happens when a chapter comes into view / leaves
@@ -155,7 +198,7 @@ function enter(id) {
   if (id === 'builds') {
     Chapters.labelIn('builds');
     document.getElementById('eyes-canvas').classList.add('on');
-    runModel('face');
+    whenSettled(() => current === sections.findIndex((x) => x.dataset.id === 'builds') && runModel('face'));
     EyesScene.start();
   }
   if (id === 'breakthrough') {
@@ -165,15 +208,18 @@ function enter(id) {
       Chapters.brokeThrough({ instant: true });
       return;
     }
-    runModel('hand');
+    whenSettled(() => current === sections.findIndex((x) => x.dataset.id === 'breakthrough') && runModel('hand'));
   }
   if (id === 'remnants') {
     document.getElementById('mirror-canvas').classList.add('on');
     // look into the mirror first (faceMesh); handPose takes over when it's time to touch it
     MirrorScene.start();
     // faceMesh finds your face first; handPose takes over for the rub
-    if (MirrorScene.phase === 'fog') runModel('face');
-    else if (MirrorScene.phase === 'rub') runModel('hand', MirrorScene.onHands);
+    whenSettled(() => {
+      if (current !== sections.findIndex((x) => x.dataset.id === 'remnants')) return;
+      if (MirrorScene.phase === 'fog') runModel('face');
+      else if (MirrorScene.phase === 'rub') runModel('hand', MirrorScene.onHands);
+    });
   }
   Chapters.enter(id);
 }
@@ -219,19 +265,8 @@ window.addEventListener('keydown', (e) => {
   if (key === 'h') document.getElementById('space-hint').classList.toggle('on');
 });
 
-// ---------- testing: restart (button or R) ----------
+// always start at the top when the page is (re)loaded
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-const restart = () => {
-  window.scrollTo(0, 0);
-  location.reload();
-};
-document.getElementById('restart').addEventListener('click', (e) => {
-  e.currentTarget.blur();
-  restart();
-});
-window.addEventListener('keydown', (e) => {
-  if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'r') restart();
-});
 
 // ---------- desktop only ----------
 // on a phone / small screen the CSS shows a message instead; don't start the camera or the scenes there
