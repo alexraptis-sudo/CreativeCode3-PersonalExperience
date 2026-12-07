@@ -84,7 +84,9 @@
 
       <!-- 08 · you can be you -->
       <section class="screen light-screen" id="you" data-id="you">
-        <div class="text center"><p class="label"></p><div class="lines"></div></div>
+        <!-- a wall of photos of friends, pinned up around and behind the text -->
+        <div class="wall" aria-hidden="true"></div>
+        <div class="text center note"><p class="label"></p><div class="lines"></div></div>
         <p class="end">[end]</p>
       </section>
     </main>
@@ -101,6 +103,7 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
     <script src="./js/content.js"></script>
+    <script src="./js/wall-ascii.js"></script>
     <script src="./js/core.js"></script>
     <script src="./js/fold.js"></script>
     <script src="./js/eyes.js"></script>

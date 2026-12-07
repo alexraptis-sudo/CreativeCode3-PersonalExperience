@@ -52,9 +52,15 @@ const Chapters = (() => {
   function qte(section) {
     const field = $('.qte-layer', section);
     field.innerHTML = '';
-    const tl = textIn(section, { stagger: 1.6 });
+    // Timed to reading (about 3 words a second with all this around it): the first paragraph
+    // (~22 words) reads in ~7 s while the prompts flash slowly; the second paragraph comes in
+    // then, and as it's being read (~14 words, ~4.5 s) the flashing speeds up to its peak.
+    const READ1 = 7;
+    const READ2 = 4.5;
+    const tl = textIn(section, { stagger: READ1 });
     // the sequence, in seconds after the chapter comes into view (× tempo)
-    const Q = { blinkFrom: 0.6, blinkFor: 3, sparseFrom: 3.8, chaosFrom: 9.5, peak: 13.5, wipeFrom: 13.5, wipeFor: 2.4 };
+    const second = 0.4 + READ1; // when "Eventually it became…" comes in
+    const Q = { blinkFrom: 0.6, blinkFor: 2.4, sparseFrom: 3, chaosFrom: second + 0.3, peak: second + READ2, wipeFrom: second + READ2, wipeFor: 1.8 };
 
     // measure a character, then lay out rows of prompts around the text
     const probeRow = document.createElement('div');
@@ -152,6 +158,35 @@ const Chapters = (() => {
   }
 
   // ---------- 04 · a social grave ----------
+  // the bottom of the grave: a bed of roses (red heads, green stems), the only green in the
+  // project. Built to fill the width of the grave; each rose's pieces share a class, so they
+  // can bloom one by one.
+  function roseBed(cols) {
+    const height = 6; // rows
+    const grid = Array.from({ length: height }, () => Array(cols).fill(null));
+    const roses = [];
+    for (let x = 1; x + 3 <= cols; x += 4 + Math.floor(Math.random() * 3)) {
+      const h = 2 + Math.floor(Math.random() * 3); // stem length
+      const top = height - 1 - h - 1;
+      const i = roses.length;
+      roses.push(i);
+      const put = (row, col, ch, part) => {
+        if (row >= 0 && col < cols) grid[row][col] = { ch, part, i };
+      };
+      put(top, x, '(', 'bloom');
+      put(top, x + 1, '@', 'bloom');
+      put(top, x + 2, ')', 'bloom');
+      put(top + 1, x, '\\', 'stem');
+      put(top + 1, x + 1, '|', 'stem');
+      put(top + 1, x + 2, '/', 'stem');
+      for (let r = top + 2; r < height; r++) put(r, x + 1, '|', 'stem');
+    }
+    const html = grid
+      .map((row) => row.map((c) => (c ? `<span class="rose r${c.i} ${c.part}">${c.ch}</span>` : ' ')).join(''))
+      .join('\n');
+    return { html, count: roses.length };
+  }
+
   // After the last sentence, the things I'd worry about type in, get deleted and get replaced
   // by the next one, faster and faster. Meanwhile the grave around the text gets dug deeper:
   // a line of ground above it, and walls on both sides that grow down with every new worry.
@@ -252,6 +287,24 @@ const Chapters = (() => {
       hold = Math.max(0.12, hold * 0.7);
     }
     tl.call(() => (typed.textContent += '…'), null, (t + 0.2) * T());
+
+    // the grave reaches the bottom: a skeleton lies there, with a few roses on it
+    tl.call(() => dig(rowsMax), null, (t + 0.6) * T());
+    // a bed of roses across the floor of the grave
+    const bedEl = document.createElement('pre');
+    bedEl.className = 'rosebed';
+    const bed = roseBed(Math.floor((hole[1] - hole[0] - 16) / ch));
+    bedEl.innerHTML = bed.html;
+    pit.append(bedEl);
+    bedEl.style.left = `${hole[0] + 8}px`;
+    bedEl.style.top = `${top + rowsMax * rowH - bedEl.offsetHeight - 4}px`;
+    // they bloom one by one, in a random order
+    const order = [...Array(bed.count).keys()].sort(() => Math.random() - 0.5);
+    order.forEach((i, k) => {
+      const parts = bedEl.querySelectorAll(`.r${i}`);
+      gsap.set(parts, { opacity: 0 });
+      tl.to(parts, { opacity: 1, duration: 0.5 * T() }, (t + 1.2 + k * 0.18) * T());
+    });
     return tl;
   }
 
@@ -360,9 +413,29 @@ const Chapters = (() => {
     gsap.to(ps[3].__split.lines, { yPercent: 0, opacity: 1, duration: 1.2 * T(), stagger: 0.14 * T(), ease: 'power3.out', delay: after });
   }
 
+  // ---------- 08 · you can be you: a wall of friends ----------
+  // The photos are pinned up one by one, slowly, around and behind the text: each one drops in
+  // with a little swing, then its pin goes in.
   function you(section) {
     const tl = textIn(section, { stagger: 1.8 });
-    tl.fromTo($('.end', section), { opacity: 0 }, { opacity: 1, duration: 1 * T() }, 4 * T());
+    const wall = $('.wall', section);
+    wall.innerHTML = '';
+    STORY.photos.forEach((ph, i) => {
+      const card = document.createElement('figure');
+      card.className = 'photo';
+      card.style.left = `${ph.x}vw`;
+      card.style.top = `${ph.y}vh`;
+      card.style.fontSize = `${ph.size}px`;
+      const pre = document.createElement('pre');
+      pre.textContent = WALL_ASCII[ph.ascii]; // the photo as ASCII (js/wall-ascii.js)
+      card.append(pre);
+      card.insertAdjacentHTML('beforeend', '<span class="pin"></span>');
+      wall.append(card);
+      const at = (1.2 + i * 1.4) * T();
+      tl.fromTo(card, { opacity: 0, y: -40, rotation: ph.r - 9, scale: 1.06 }, { opacity: 1, y: 0, rotation: ph.r, scale: 1, duration: 1.3 * T(), ease: 'back.out(1.3)' }, at);
+      tl.fromTo($('.pin', card), { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3 * T(), ease: 'back.out(3)' }, at + 0.9 * T());
+    });
+    tl.fromTo($('.end', section), { opacity: 0 }, { opacity: 1, duration: 1 * T() }, (1.2 + STORY.photos.length * 1.4 + 0.8) * T());
     return tl;
   }
 
