@@ -75,13 +75,15 @@ const STORY = {
     ],
   },
 
-  // 07 · remnants: a few eyes glitch in for a moment, then close
+  // 07 · remnants: you, in fog, with the eyes coming back. The red line asks you to clear
+  // your head (rub your hand across your face); the last line comes once you have.
   remnants: {
     label: 'remnants',
     lines: [
       'I won’t pretend those people magically drop into your life, or that it ever fully ends.',
       'There are still days I see glimpses of my old behaviour.',
-      'But it gets easier.',
+      'But I remind to ground myself.',
+      'And it gets easier, day by day.',
     ],
   },
 

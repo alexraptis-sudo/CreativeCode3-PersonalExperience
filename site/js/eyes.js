@@ -497,7 +497,13 @@ const EyesScene = (() => {
       gsap.ticker.remove(render);
     },
     reset,
-    // one ASCII eye as text (used for the glitch in chapter 07); open: 0..1
+    // the eye shape, for the eyes around the mirror in 07: { px, py, open, wobble } → { rows, iris }
+    eyeRows,
+    // the latest face points (video pixels) and when they were seen, for 07
+    face: () => ({ pts: eye.pts, lastSeen: eye.lastSeen }),
+    // are you looking at the screen right now (face, or the mouse moving)
+    isWatching: (now = performance.now()) => isWatching(now),
+    // one ASCII eye as text; open: 0..1
     eyeText(open = 1) {
       const r = eyeRows({ px: 0, py: 0, open, wobble: 3 });
       return r.rows.map((l, i) => [...l].map((ch, k) => (r.iris[i][k] !== ' ' ? r.iris[i][k] : ch)).join('')).join('\n');
