@@ -2,123 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Creative Code · Experiments</title>
+    <title>The slow creep</title>
+    <!-- the project is the story in site/: send everyone straight there -->
+    <meta http-equiv="refresh" content="0; url=./site/" />
+    <link rel="canonical" href="./site/" />
+    <script>
+      location.replace('./site/' + location.search);
+    </script>
     <style>
-      :root { --bg: #0b0b0d; --fg: #ecebe6; --muted: #8a8a85; --accent: #ffc94a; --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
-      * { box-sizing: border-box; margin: 0; }
-      html, body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 13px; }
-      main { max-width: 720px; margin: 0 auto; padding: 72px 24px; }
-      h1 { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
-      .intro { color: var(--muted); margin-bottom: 40px; line-height: 1.6; }
-      ol { list-style: none; padding: 0; border-top: 1px solid rgba(255,255,255,.1); }
-      li { border-bottom: 1px solid rgba(255,255,255,.1); }
-      li a, li .todo { display: grid; grid-template-columns: 48px 1fr; gap: 4px 16px; padding: 18px 4px; color: inherit; text-decoration: none; }
-      li a:hover { background: rgba(255,255,255,.03); }
-      .num { color: var(--accent); }
-      .name { font-weight: 600; }
-      .desc { grid-column: 2; color: var(--muted); line-height: 1.5; }
-      .todo { opacity: .35; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b0d; color: #8a8882; font: 14px ui-monospace, 'SF Mono', Menlo, monospace; }
+      a { color: #e6e4dd; }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Overthinking · Experiments &amp; Research</h1>
-      <p class="intro">Milestone 2. Each experiment lives in its own folder under <code>experiments/</code> and works on its own: open its <code>index.html</code> (Live Server in VS Code, or double-click in Chrome).</p>
-      <ol>
-        <li>
-          <a href="./experiments/01-dither/index.html">
-            <span class="num">01</span><span class="name">Dither</span>
-            <span class="desc">Webcam turned into a pixel grid in three styles. Resolution as clarity.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/02-hands-push/index.html">
-            <span class="num">02</span><span class="name">Hands push</span>
-            <span class="desc">ml5 handPose vs bodyPose (vs mouse). Result: bodyPose tracks better, handPose dropped.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/03-head-fog/index.html">
-            <span class="num">03</span><span class="name">Head fog</span>
-            <span class="desc">bodyPose: fog sits around your head, brush it away with your hands. It creeps back.</span>
-          </a>
-        </li>
-        <!-- Breath model (extra): hidden for now, not trained yet. Remove this comment wrapper to show it again.
-        <li>
-          <a href="./experiments/extra-breath-model/index.html">
-            <span class="num">+</span><span class="name">Breath model</span>
-            <span class="desc">Self-trained ml5 NeuralNetwork on bodyPose data: recognises a breathing gesture (in / out / rest).</span>
-          </a>
-        </li>
-        -->
-        <li>
-          <a href="./experiments/04-scroll-story/index.html">
-            <span class="num">04</span><span class="name">ScrollTrigger story</span>
-            <span class="desc">A short overthinking story told by scrolling: pinned, scrubbed sections, a clock running to 3 a.m.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/05-split-scramble/index.html">
-            <span class="num">05</span><span class="name">SplitText + ScrambleText</span>
-            <span class="desc">Thoughts that spiral, pile up or fog over; assumptions scrambling into what really happened.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/06-morph-draw/index.html">
-            <span class="num">06</span><span class="name">MorphSVG + DrawSVG</span>
-            <span class="desc">A rough, dark figure morphs into a soft one as you come closer; a DrawSVG breathing guide.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/07-mapping/index.html">
-            <span class="num">07</span><span class="name">Mapping: ML → animation</span>
-            <span class="desc">bodyPose signals drive GSAP timelines: lean in → MorphSVG, open arms → SplitText, raise arms → DrawSVG.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/08-limitations/index.html">
-            <span class="num">08</span><span class="name">Technical limitations</span>
-            <span class="desc">Live device checks + every limitation found, how it's detected and how it's handled.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/09-break-out/index.html">
-            <span class="num">09</span><span class="name">Break out</span>
-            <span class="desc">You're inside a field of thoughts. Push your hands toward the camera against a net of dots until it tears (handPose, Chrome). With a tweak panel.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/10-crowd/index.html">
-            <span class="num">10</span><span class="name">Noise pattern</span>
-            <span class="desc">For the fold: a slow, abstract halftone noise in black, grey and a little red, with a calm middle for a title. The cursor pushes it aside. Light or dark, with a tweak panel.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./experiments/11-builds-slow/index.html">
-            <span class="num">11</span><span class="name">It builds slow</span>
-            <span class="desc">On two lines of the story, ASCII eyes gather while you read and the line morphs into random red prompts ("someone behind you is watching", "look away"). Look away to check and it resets; the story moves on. faceMesh tracks your eyes; mouse: moving = looking.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./app/index.html">
-            <span class="num">→</span><span class="name">App skeleton</span>
-            <span class="desc">Final project structure with central state: intro, camera/model loading, errors, chapters, mouse fallback. Press D for the state.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./app-v2/index.html">
-            <span class="num">→</span><span class="name">App skeleton v2</span>
-            <span class="desc">The site in the ASCII / noise direction, with all the animations in place: ASCII fog intro, scramble titles, clock, spiral, break-out net, breathing phone, lean-in morph. Nothing is gated.</span>
-          </a>
-        </li>
-        <li>
-          <a href="./site/index.html">
-            <span class="num">★</span><span class="name">The slow creep (final site)</span>
-            <span class="desc">The finished story, moved through with space: eyes that gather while you read (faceMesh), quick-time prompts, a social grave with a bed of roses, the break-through (handPose), the sun, a foggy reflection you clear by rubbing your face (faceMesh + handPose), and a wall of friends. Mouse fallback everywhere.</span>
-          </a>
-        </li>
-      </ol>
-    </main>
+    <p>Opening <a href="./site/">The slow creep</a>…</p>
   </body>
 </html>
