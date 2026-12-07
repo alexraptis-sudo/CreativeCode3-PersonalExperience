@@ -1,4 +1,10 @@
-# Overthinking · Experiments & Research (Milestone 2)
+# The slow creep · Creative Code 3
+
+**The project is the final site in `site/`.** Opening the repo's GitHub Pages address goes straight to it (the root `index.html` forwards there). It's described in the section **Final site (`site/`): The slow creep** below. All the other sections are the research and experiments that led to it, kept for reference; the old overview page of the demos is `research.html`.
+
+---
+
+# Experiments & Research (Milestone 2)
 
 One folder per experiment. Every folder works on its own: no build step, no npm, no shared code.
 Each one is just `index.html` + `style.css` + `script.js`. GSAP and ml5 are loaded from a CDN.
