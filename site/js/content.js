@@ -2,7 +2,7 @@
 // Each chapter is one screen; space moves to the next one.
 
 const STORY = {
-  title: 'Overthinking',
+  title: 'The slow creep',
   intro: 'An interactive story about social anxiety. It works best with your camera. Nothing is recorded or sent anywhere.',
 
   // 02 · the eyes scene: lines appear while you look; on `trigger` lines the eyes come
@@ -12,13 +12,12 @@ const STORY = {
       { at: 0, text: 'Social anxiety builds slow.' },
       { at: 0.06, text: 'For me, it crept in without me realising it was there.' },
       {
-        at: 0.16,
+        at: 0.3, // after the line before has had time to be read
         text: 'I became paranoid, it always felt like someone was looking at me, like everyone was judging me constantly.',
         trigger: true, // the eyes play once, here
         // small thoughts that pop up next to the eyes
         thoughts: ['do I look okay?', 'is there something on me?', 'did I say something weird?', 'did they hear me?', 'is my hair weird?', 'why did I laugh like that?', 'are they talking about me?', 'what are they looking at?', 'do I smell?', 'was that too loud?', 'is my shirt on wrong?', 'stop fidgeting'],
       },
-      { at: 0.3, text: 'All of this pushed me to be cautious about every little thing about me.' },
     ],
   },
 
@@ -37,8 +36,7 @@ const STORY = {
   grave: {
     label: 'a social grave',
     lines: [
-      'I’d avoid people’s eyes and close into myself.',
-      'I’d skip things out of fear of embarrassment, sure I’d already dug myself a social grave I couldn’t climb out of.',
+      'I’d avoid people’s eyes and close into myself. I’d skip things out of fear of embarrassment, sure I’d already dug myself a social grave I couldn’t climb out of.',
     ],
     growing: 'It was exhausting, I was becoming constantly dependent on what people would think',
     more: [

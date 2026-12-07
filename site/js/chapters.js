@@ -259,7 +259,7 @@ const Chapters = (() => {
     tl.to(pit, { opacity: 1, duration: 1 * T() }, 0.4 * T());
     tl.call(() => dig(8), null, 0.4 * T());
 
-    const start = 0.4 + 2 * 2.8 + 2.2; // after the second paragraph has had time to be read
+    const start = 0.4 + 8.5; // after the first paragraph (~30 words) has had time to be read
     tl.to(growing, { opacity: 1, duration: 0.5 * T() }, start * T());
     tl.fromTo(caret, { opacity: 1 }, { opacity: 0, duration: 0.4, repeat: -1, yoyo: true, ease: 'steps(1)' }, start * T());
 
@@ -373,6 +373,75 @@ const Chapters = (() => {
     return tl;
   }
 
+  // ---------- 05 · getting older: eyes that follow you, then leave ----------
+  // A few eyes blink open (like in 02) in the empty spaces next to the text when you arrive.
+  // Their irises are golden yellow. They follow the cursor, and close and fade a few seconds
+  // after the second paragraph ("People who accepted me…") has come in.
+  const OLDER_EYE_SPOTS = [
+    // [x, y] in % of the screen: top right and bottom left, where the text isn't
+    [64, 16], [84, 30],
+    [12, 66], [28, 82],
+  ];
+  let olderEyes = null;
+  function older(section) {
+    const tl = textIn(section);
+    olderEyesStop();
+    const layer = document.createElement('div');
+    layer.className = 'older-eyes';
+    section.prepend(layer);
+    const sb = section.getBoundingClientRect();
+    const eyes = OLDER_EYE_SPOTS.map(([x, y]) => {
+      const el = document.createElement('div');
+      el.className = 'older-eye';
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.innerHTML = '<pre class="lids"></pre><pre class="iris"></pre>';
+      layer.append(el);
+      return { el, lids: el.children[0], iris: el.children[1], x: (x / 100) * sb.width, y: (y / 100) * sb.height, open: 0, px: 0, py: 0, wobble: Math.random() * 10 };
+    });
+    const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+    const onMove = (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+    window.addEventListener('pointermove', onMove);
+    const draw = () => {
+      for (const e of eyes) {
+        // look at the cursor
+        const dx = mouse.x - e.x;
+        const dy = mouse.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, d / 260);
+        e.px += ((dx / d) * 0.45 * k - e.px) * 0.18;
+        e.py += ((dy / d) * 0.5 * k - e.py) * 0.18;
+        const { rows, iris } = EyesScene.eyeRows(e);
+        e.lids.textContent = rows.join('\n');
+        e.iris.textContent = iris.join('\n');
+      }
+    };
+    gsap.ticker.add(draw);
+    olderEyes = { layer, draw, onMove };
+    // blink open one after the other, with a little blink each, like in 02
+    eyes.forEach((e, i) => {
+      const at = (0.3 + i * 0.12) * T();
+      tl.to(e, { open: 1, duration: 0.35 * T(), ease: 'power2.out' }, at);
+      tl.to(e, { open: 0.1, duration: 0.08 * T(), yoyo: true, repeat: 1 }, at + 0.6 * T());
+    });
+    // and close, a while after "People who accepted me…" has come in (paragraph 2: 0.4 + 1.5 s)
+    const closeAt = 0.4 + 1.5 + 4.1;
+    eyes.forEach((e, i) => tl.to(e, { open: 0, duration: 0.3 * T(), ease: 'power2.in' }, (closeAt + i * 0.08) * T()));
+    tl.to(layer, { opacity: 0, duration: 0.5 * T() }, (closeAt + eyes.length * 0.08 + 0.2) * T());
+    tl.call(olderEyesStop, null, (closeAt + eyes.length * 0.08 + 0.8) * T());
+    return tl;
+  }
+  function olderEyesStop() {
+    if (!olderEyes) return;
+    gsap.ticker.remove(olderEyes.draw);
+    window.removeEventListener('pointermove', olderEyes.onMove);
+    olderEyes.layer.remove();
+    olderEyes = null;
+  }
+
   // ---------- 07 · remnants (the figure, fog and eyes: js/mirror.js) ----------
   // The first two lines come in. The red line comes when it's time to clear your head; once
   // you have, it calms down to the normal colour and the last line comes in.
@@ -439,7 +508,7 @@ const Chapters = (() => {
     return tl;
   }
 
-  const ANIMS = { qte, grave, older: (s) => textIn(s), remnants, you, breakthrough: breakWords };
+  const ANIMS = { qte, grave, older, remnants, you, breakthrough: breakWords };
 
   return {
     init({ getTempo }) {
@@ -466,6 +535,7 @@ const Chapters = (() => {
       // leaving: stop the animation (it replays when you come back)
       timelines[id]?.kill();
       delete timelines[id];
+      if (id === 'older') olderEyesStop();
       const section = document.getElementById(id);
       if (section && id !== 'builds' && id !== 'breakthrough') textReset(section);
     },
