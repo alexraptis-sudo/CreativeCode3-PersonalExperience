@@ -320,28 +320,44 @@ const Chapters = (() => {
     return tl;
   }
 
-  // ---------- 07 · remnants: the mirror (js/mirror.js) ----------
-  // The first two lines come in; the last one waits until the mirror is broken.
+  // ---------- 07 · remnants (the figure, fog and eyes: js/mirror.js) ----------
+  // The first two lines come in. The red line comes when it's time to clear your head; once
+  // you have, it calms down to the normal colour and the last line comes in.
+  const remnantLines = () => [...document.querySelectorAll('#remnants .lines p')];
   function remnants(section) {
     const tl = gsap.timeline();
     const label = $('.label', section);
     tl.to(label, { duration: 0.9 * T(), scrambleText: { text: label.dataset.text, chars: '░▒▓/\\|_-=+*#', speed: 0.6 }, ease: 'none' }, 0);
-    const ps = [...section.querySelectorAll('.lines p')];
+    const ps = remnantLines();
     ps.forEach((p) => {
       p.__split?.revert();
       p.__split = SplitText.create(p, { type: 'lines', linesClass: 'line', mask: 'lines' });
     });
     const lineIn = (p, at) => tl.fromTo(p.__split.lines, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.1 * T(), stagger: 0.14 * T(), ease: 'power3.out' }, at * T());
     lineIn(ps[0], 0.4);
-    lineIn(ps[1], 2.4);
-    gsap.set(ps[2].__split.lines, { yPercent: 100, opacity: 0 });
-    if (MirrorScene.phase === 'broken') remnantsEnd(0); // coming back to it
+    lineIn(ps[1], 2.6);
+    gsap.set([...ps[2].__split.lines, ...ps[3].__split.lines], { yPercent: 100, opacity: 0 });
+    gsap.set(ps[2], { color: '' });
+    // coming back to it
+    if (MirrorScene.phase === 'rub') remnantsPrompt();
+    if (MirrorScene.phase === 'clear') {
+      gsap.set(ps[2].__split.lines, { yPercent: 0, opacity: 1 });
+      remnantsEnd(0);
+    }
     return tl;
   }
-  function remnantsEnd(after = 0) {
-    const p = document.querySelectorAll('#remnants .lines p')[2];
+  // the red line, like the prompts in 02
+  function remnantsPrompt() {
+    const p = remnantLines()[2];
     if (!p?.__split) return;
-    gsap.to(p.__split.lines, { yPercent: 0, opacity: 1, duration: 1.2 * T(), stagger: 0.14 * T(), ease: 'power3.out', delay: after });
+    gsap.set(p, { color: '#b3241c' });
+    gsap.to(p.__split.lines, { yPercent: 0, opacity: 1, duration: 0.9 * T(), stagger: 0.1 * T(), ease: 'power3.out' });
+  }
+  function remnantsEnd(after = 0) {
+    const ps = remnantLines();
+    if (!ps[3]?.__split) return;
+    gsap.to(ps[2], { color: '#141416', duration: 1.6 * T(), delay: after * 0.4 }); // calms down
+    gsap.to(ps[3].__split.lines, { yPercent: 0, opacity: 1, duration: 1.2 * T(), stagger: 0.14 * T(), ease: 'power3.out', delay: after });
   }
 
   function you(section) {
@@ -382,6 +398,7 @@ const Chapters = (() => {
     },
     brokeThrough: (opts) => brokeThrough(document.getElementById('breakthrough'), opts),
     hideSun,
+    remnantsPrompt,
     remnantsEnd,
     resetBreak() {
       const s = document.getElementById('breakthrough');

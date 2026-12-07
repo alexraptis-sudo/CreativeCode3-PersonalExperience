@@ -171,8 +171,9 @@ function enter(id) {
     document.getElementById('mirror-canvas').classList.add('on');
     // look into the mirror first (faceMesh); handPose takes over when it's time to touch it
     MirrorScene.start();
-    if (MirrorScene.phase === 'look') runModel('face');
-    else if (MirrorScene.phase === 'hand') runModel('hand', MirrorScene.onHands);
+    // faceMesh finds your face first; handPose takes over for the rub
+    if (MirrorScene.phase === 'fog') runModel('face');
+    else if (MirrorScene.phase === 'rub') runModel('hand', MirrorScene.onHands);
   }
   Chapters.enter(id);
 }
@@ -264,7 +265,8 @@ if (!desktopOnly) {
     video,
     getTempo: tempo,
     wantHands: () => runModel('hand', MirrorScene.onHands),
-    broken: (after) => Chapters.remnantsEnd(after),
+    prompt: () => Chapters.remnantsPrompt(),
+    cleared: (after) => Chapters.remnantsEnd(after),
   });
   Chapters.init({ getTempo: tempo });
   window.scrollTo(0, 0);

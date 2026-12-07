@@ -499,6 +499,8 @@ const EyesScene = (() => {
     reset,
     // the eye shape, for the eyes around the mirror in 07: { px, py, open, wobble } → { rows, iris }
     eyeRows,
+    // the latest face points (video pixels) and when they were seen, for 07
+    face: () => ({ pts: eye.pts, lastSeen: eye.lastSeen }),
     // are you looking at the screen right now (face, or the mouse moving)
     isWatching: (now = performance.now()) => isWatching(now),
     // one ASCII eye as text; open: 0..1
