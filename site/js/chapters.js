@@ -320,37 +320,28 @@ const Chapters = (() => {
     return tl;
   }
 
-  // ---------- 07 · remnants: a few eyes glitch in, then close ----------
+  // ---------- 07 · remnants: the mirror (js/mirror.js) ----------
+  // The first two lines come in; the last one waits until the mirror is broken.
   function remnants(section) {
-    const layer = $('.remnant-eyes', section);
-    layer.innerHTML = '';
     const tl = gsap.timeline();
     const label = $('.label', section);
-    tl.to(label, { duration: 0.6 * T(), scrambleText: { text: label.dataset.text, chars: '░▒▓/\\|_-=+*#', speed: 0.6 }, ease: 'none' }, 0);
+    tl.to(label, { duration: 0.9 * T(), scrambleText: { text: label.dataset.text, chars: '░▒▓/\\|_-=+*#', speed: 0.6 }, ease: 'none' }, 0);
     const ps = [...section.querySelectorAll('.lines p')];
-    ps.forEach((p) => (p.__split ??= SplitText.create(p, { type: 'lines', linesClass: 'line', mask: 'lines' })));
-    const lineIn = (p, at) => tl.fromTo(p.__split.lines, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.7 * T(), stagger: 0.06 * T(), ease: 'power3.out' }, at * T());
-    lineIn(ps[0], 0.2);
-    lineIn(ps[1], 1.3);
-    const spots = [[7, 16], [21, 38], [5, 64], [22, 74]];
-    const eyes = spots.map(([x, y]) => {
-      const pre = document.createElement('pre');
-      pre.style.left = `${x}vw`;
-      pre.style.top = `${y}vh`;
-      layer.append(pre);
-      return pre;
+    ps.forEach((p) => {
+      p.__split?.revert();
+      p.__split = SplitText.create(p, { type: 'lines', linesClass: 'line', mask: 'lines' });
     });
-    const glitchAt = 2.2;
-    eyes.forEach((pre, i) => {
-      const at = glitchAt + i * 0.12;
-      // open, flicker, then close (frames from the same ASCII eye as chapter 02)
-      [1, 0, 1, 1, 1, 1, 0.6, 0.25].forEach((open, k) => {
-        tl.call(() => (pre.textContent = open ? EyesScene.eyeText(open) : ''), null, (at + k * 0.18) * T());
-      });
-      tl.call(() => (pre.textContent = ''), null, (at + 1.5) * T());
-    });
-    lineIn(ps[2], glitchAt + 2.1);
+    const lineIn = (p, at) => tl.fromTo(p.__split.lines, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.1 * T(), stagger: 0.14 * T(), ease: 'power3.out' }, at * T());
+    lineIn(ps[0], 0.4);
+    lineIn(ps[1], 2.4);
+    gsap.set(ps[2].__split.lines, { yPercent: 100, opacity: 0 });
+    if (MirrorScene.phase === 'broken') remnantsEnd(0); // coming back to it
     return tl;
+  }
+  function remnantsEnd(after = 0) {
+    const p = document.querySelectorAll('#remnants .lines p')[2];
+    if (!p?.__split) return;
+    gsap.to(p.__split.lines, { yPercent: 0, opacity: 1, duration: 1.2 * T(), stagger: 0.14 * T(), ease: 'power3.out', delay: after });
   }
 
   function you(section) {
@@ -391,6 +382,7 @@ const Chapters = (() => {
     },
     brokeThrough: (opts) => brokeThrough(document.getElementById('breakthrough'), opts),
     hideSun,
+    remnantsEnd,
     resetBreak() {
       const s = document.getElementById('breakthrough');
       gsap.set($('.light', s), { opacity: 0 });

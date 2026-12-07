@@ -26,6 +26,9 @@ const input = {
   face: null, // faceMesh model
   hand: null, // handPose model
   running: null, // which model is detecting right now
+  handLoading: null, // promise while handPose is still loading
+  handFailed: false, // handPose didn't load at all
+  wanted: null, // the model the current chapter asked for (so a late model starts in the right place)
 };
 
 function notice(message, actionLabel, onAction) {
@@ -49,6 +52,7 @@ function useMouse(reason) {
   stopModels();
   EyesScene.setInput('mouse');
   BreakScene.setInput('mouse');
+  MirrorScene.setInput('mouse');
   if (reason) notice(`${reason} Continuing with the mouse.`);
 }
 
@@ -72,11 +76,15 @@ async function startWithCamera() {
     input.kind = 'camera';
     EyesScene.setInput('face');
     BreakScene.setInput('hand');
+    MirrorScene.setInput('face');
     // load both models now, so nothing waits later; the story can start once faceMesh is in
     status('loading the eye tracking…');
-    const handLoading = loadHandPose()
+    const handLoading = (input.handLoading = loadHandPose()
       .then(({ model }) => (input.hand = model))
-      .catch((err) => notice(`Hand tracking didn't load (${err.message}). The break-through uses the mouse.`));
+      .catch((err) => {
+        input.handFailed = true;
+        notice(`Hand tracking didn't load (${err.message}). The hand parts use the mouse.`);
+      }));
     const { model } = await loadFaceMesh();
     input.face = model;
     status('');
@@ -89,20 +97,38 @@ async function startWithCamera() {
   }
 }
 
-// only one model detects at a time
-function runModel(which) {
-  if (input.kind !== 'camera' || input.running === which) return;
+// only one model detects at a time. Faces always go to EyesScene (it knows whether you're
+// looking); hands go to the break-through, or to the mirror in 07.
+function runModel(which, handHandler = BreakScene.onHands) {
+  const key = which === 'face' ? 'face' : `hand:${handHandler === MirrorScene.onHands ? 'mirror' : 'break'}`;
+  if (input.kind !== 'camera' || input.running === key) return;
   stopModels();
+  input.wanted = key;
   const model = which === 'face' ? input.face : input.hand;
-  if (!model) {
-    // that model isn't there (didn't load): that scene falls back to the mouse
-    (which === 'face' ? EyesScene : BreakScene).setInput('mouse');
+  if (!model && which === 'hand' && !input.handFailed && input.handLoading) {
+    // still loading: wait for it instead of giving up, then start it if we still need it
+    const el = document.getElementById('notice');
+    el.innerHTML = '<span>Loading the hand tracking… one moment.</span>';
+    el.classList.add('show');
+    input.handLoading.then(() => {
+      el.classList.remove('show');
+      // (if it failed meanwhile, this falls back to the mouse for that scene)
+      if (input.wanted === key) runModel(which, handHandler);
+    });
     return;
   }
-  model.detectStart(video, safeCallback(which === 'face' ? EyesScene.onFaces : BreakScene.onHands, errors, which));
-  input.running = which;
+  if (!model) {
+    // that model isn't there (didn't load): that scene falls back to the mouse
+    if (which === 'face') EyesScene.setInput('mouse');
+    else if (handHandler === MirrorScene.onHands) MirrorScene.setHandInput('mouse');
+    else BreakScene.setInput('mouse');
+    return;
+  }
+  model.detectStart(video, safeCallback(which === 'face' ? EyesScene.onFaces : handHandler, errors, key));
+  input.running = key;
 }
 function stopModels() {
+  input.wanted = null;
   input.face?.detectStop?.();
   input.hand?.detectStop?.();
   input.running = null;
@@ -141,6 +167,13 @@ function enter(id) {
     }
     runModel('hand');
   }
+  if (id === 'remnants') {
+    document.getElementById('mirror-canvas').classList.add('on');
+    // look into the mirror first (faceMesh); handPose takes over when it's time to touch it
+    MirrorScene.start();
+    if (MirrorScene.phase === 'look') runModel('face');
+    else if (MirrorScene.phase === 'hand') runModel('hand', MirrorScene.onHands);
+  }
   Chapters.enter(id);
 }
 function leave(id) {
@@ -152,8 +185,13 @@ function leave(id) {
   }
   if (id === 'breakthrough') {
     BreakScene.stop();
-    if (input.running === 'hand') stopModels();
+    if (input.running?.startsWith('hand')) stopModels();
     Chapters.hideSun();
+  }
+  if (id === 'remnants') {
+    document.getElementById('mirror-canvas').classList.remove('on');
+    MirrorScene.stop();
+    stopModels();
   }
   Chapters.leave(id);
 }
@@ -219,6 +257,14 @@ if (!desktopOnly) {
     video,
     getTempo: tempo,
     onBreak: () => Chapters.brokeThrough(),
+  });
+  MirrorScene.init({
+    canvas: document.getElementById('mirror-canvas'),
+    text: document.querySelector('#remnants .text'),
+    video,
+    getTempo: tempo,
+    wantHands: () => runModel('hand', MirrorScene.onHands),
+    broken: (after) => Chapters.remnantsEnd(after),
   });
   Chapters.init({ getTempo: tempo });
   window.scrollTo(0, 0);

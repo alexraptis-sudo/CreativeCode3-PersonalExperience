@@ -75,7 +75,8 @@ const STORY = {
     ],
   },
 
-  // 07 · remnants: a few eyes glitch in for a moment, then close
+  // 07 · remnants: a mirror; the eyes gather around it while you look in; your hand breaks it.
+  // The last line comes once it's broken.
   remnants: {
     label: 'remnants',
     lines: [
