@@ -52,9 +52,15 @@ const Chapters = (() => {
   function qte(section) {
     const field = $('.qte-layer', section);
     field.innerHTML = '';
-    const tl = textIn(section, { stagger: 1.6 });
+    // Timed to reading (about 3 words a second with all this around it): the first paragraph
+    // (~22 words) reads in ~7 s while the prompts flash slowly; the second paragraph comes in
+    // then, and as it's being read (~14 words, ~4.5 s) the flashing speeds up to its peak.
+    const READ1 = 7;
+    const READ2 = 4.5;
+    const tl = textIn(section, { stagger: READ1 });
     // the sequence, in seconds after the chapter comes into view (× tempo)
-    const Q = { blinkFrom: 0.6, blinkFor: 3, sparseFrom: 3.8, chaosFrom: 9.5, peak: 13.5, wipeFrom: 13.5, wipeFor: 2.4 };
+    const second = 0.4 + READ1; // when "Eventually it became…" comes in
+    const Q = { blinkFrom: 0.6, blinkFor: 2.4, sparseFrom: 3, chaosFrom: second + 0.3, peak: second + READ2, wipeFrom: second + READ2, wipeFor: 1.8 };
 
     // measure a character, then lay out rows of prompts around the text
     const probeRow = document.createElement('div');
@@ -152,6 +158,35 @@ const Chapters = (() => {
   }
 
   // ---------- 04 · a social grave ----------
+  // the bottom of the grave: a bed of roses (red heads, green stems), the only green in the
+  // project. Built to fill the width of the grave; each rose's pieces share a class, so they
+  // can bloom one by one.
+  function roseBed(cols) {
+    const height = 6; // rows
+    const grid = Array.from({ length: height }, () => Array(cols).fill(null));
+    const roses = [];
+    for (let x = 1; x + 3 <= cols; x += 4 + Math.floor(Math.random() * 3)) {
+      const h = 2 + Math.floor(Math.random() * 3); // stem length
+      const top = height - 1 - h - 1;
+      const i = roses.length;
+      roses.push(i);
+      const put = (row, col, ch, part) => {
+        if (row >= 0 && col < cols) grid[row][col] = { ch, part, i };
+      };
+      put(top, x, '(', 'bloom');
+      put(top, x + 1, '@', 'bloom');
+      put(top, x + 2, ')', 'bloom');
+      put(top + 1, x, '\\', 'stem');
+      put(top + 1, x + 1, '|', 'stem');
+      put(top + 1, x + 2, '/', 'stem');
+      for (let r = top + 2; r < height; r++) put(r, x + 1, '|', 'stem');
+    }
+    const html = grid
+      .map((row) => row.map((c) => (c ? `<span class="rose r${c.i} ${c.part}">${c.ch}</span>` : ' ')).join(''))
+      .join('\n');
+    return { html, count: roses.length };
+  }
+
   // After the last sentence, the things I'd worry about type in, get deleted and get replaced
   // by the next one, faster and faster. Meanwhile the grave around the text gets dug deeper:
   // a line of ground above it, and walls on both sides that grow down with every new worry.
@@ -224,7 +259,7 @@ const Chapters = (() => {
     tl.to(pit, { opacity: 1, duration: 1 * T() }, 0.4 * T());
     tl.call(() => dig(8), null, 0.4 * T());
 
-    const start = 0.4 + 2 * 2.8 + 2.2; // after the second paragraph has had time to be read
+    const start = 0.4 + 8.5; // after the first paragraph (~30 words) has had time to be read
     tl.to(growing, { opacity: 1, duration: 0.5 * T() }, start * T());
     tl.fromTo(caret, { opacity: 1 }, { opacity: 0, duration: 0.4, repeat: -1, yoyo: true, ease: 'steps(1)' }, start * T());
 
@@ -252,6 +287,24 @@ const Chapters = (() => {
       hold = Math.max(0.12, hold * 0.7);
     }
     tl.call(() => (typed.textContent += '…'), null, (t + 0.2) * T());
+
+    // the grave reaches the bottom: a skeleton lies there, with a few roses on it
+    tl.call(() => dig(rowsMax), null, (t + 0.6) * T());
+    // a bed of roses across the floor of the grave
+    const bedEl = document.createElement('pre');
+    bedEl.className = 'rosebed';
+    const bed = roseBed(Math.floor((hole[1] - hole[0] - 16) / ch));
+    bedEl.innerHTML = bed.html;
+    pit.append(bedEl);
+    bedEl.style.left = `${hole[0] + 8}px`;
+    bedEl.style.top = `${top + rowsMax * rowH - bedEl.offsetHeight - 4}px`;
+    // they bloom one by one, in a random order
+    const order = [...Array(bed.count).keys()].sort(() => Math.random() - 0.5);
+    order.forEach((i, k) => {
+      const parts = bedEl.querySelectorAll(`.r${i}`);
+      gsap.set(parts, { opacity: 0 });
+      tl.to(parts, { opacity: 1, duration: 0.5 * T() }, (t + 1.2 + k * 0.18) * T());
+    });
     return tl;
   }
 
@@ -320,6 +373,75 @@ const Chapters = (() => {
     return tl;
   }
 
+  // ---------- 05 · getting older: eyes that follow you, then leave ----------
+  // A few eyes blink open (like in 02) in the empty spaces next to the text when you arrive.
+  // Their irises are golden yellow. They follow the cursor, and close and fade a few seconds
+  // after the second paragraph ("People who accepted me…") has come in.
+  const OLDER_EYE_SPOTS = [
+    // [x, y] in % of the screen: top right and bottom left, where the text isn't
+    [64, 16], [84, 30],
+    [12, 66], [28, 82],
+  ];
+  let olderEyes = null;
+  function older(section) {
+    const tl = textIn(section);
+    olderEyesStop();
+    const layer = document.createElement('div');
+    layer.className = 'older-eyes';
+    section.prepend(layer);
+    const sb = section.getBoundingClientRect();
+    const eyes = OLDER_EYE_SPOTS.map(([x, y]) => {
+      const el = document.createElement('div');
+      el.className = 'older-eye';
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.innerHTML = '<pre class="lids"></pre><pre class="iris"></pre>';
+      layer.append(el);
+      return { el, lids: el.children[0], iris: el.children[1], x: (x / 100) * sb.width, y: (y / 100) * sb.height, open: 0, px: 0, py: 0, wobble: Math.random() * 10 };
+    });
+    const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+    const onMove = (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+    window.addEventListener('pointermove', onMove);
+    const draw = () => {
+      for (const e of eyes) {
+        // look at the cursor
+        const dx = mouse.x - e.x;
+        const dy = mouse.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, d / 260);
+        e.px += ((dx / d) * 0.45 * k - e.px) * 0.18;
+        e.py += ((dy / d) * 0.5 * k - e.py) * 0.18;
+        const { rows, iris } = EyesScene.eyeRows(e);
+        e.lids.textContent = rows.join('\n');
+        e.iris.textContent = iris.join('\n');
+      }
+    };
+    gsap.ticker.add(draw);
+    olderEyes = { layer, draw, onMove };
+    // blink open one after the other, with a little blink each, like in 02
+    eyes.forEach((e, i) => {
+      const at = (0.3 + i * 0.12) * T();
+      tl.to(e, { open: 1, duration: 0.35 * T(), ease: 'power2.out' }, at);
+      tl.to(e, { open: 0.1, duration: 0.08 * T(), yoyo: true, repeat: 1 }, at + 0.6 * T());
+    });
+    // and close, a while after "People who accepted me…" has come in (paragraph 2: 0.4 + 1.5 s)
+    const closeAt = 0.4 + 1.5 + 4.1;
+    eyes.forEach((e, i) => tl.to(e, { open: 0, duration: 0.3 * T(), ease: 'power2.in' }, (closeAt + i * 0.08) * T()));
+    tl.to(layer, { opacity: 0, duration: 0.5 * T() }, (closeAt + eyes.length * 0.08 + 0.2) * T());
+    tl.call(olderEyesStop, null, (closeAt + eyes.length * 0.08 + 0.8) * T());
+    return tl;
+  }
+  function olderEyesStop() {
+    if (!olderEyes) return;
+    gsap.ticker.remove(olderEyes.draw);
+    window.removeEventListener('pointermove', olderEyes.onMove);
+    olderEyes.layer.remove();
+    olderEyes = null;
+  }
+
   // ---------- 07 · remnants (the figure, fog and eyes: js/mirror.js) ----------
   // The first two lines come in. The red line comes when it's time to clear your head; once
   // you have, it calms down to the normal colour and the last line comes in.
@@ -360,13 +482,33 @@ const Chapters = (() => {
     gsap.to(ps[3].__split.lines, { yPercent: 0, opacity: 1, duration: 1.2 * T(), stagger: 0.14 * T(), ease: 'power3.out', delay: after });
   }
 
+  // ---------- 08 · you can be you: a wall of friends ----------
+  // The photos are pinned up one by one, slowly, around and behind the text: each one drops in
+  // with a little swing, then its pin goes in.
   function you(section) {
     const tl = textIn(section, { stagger: 1.8 });
-    tl.fromTo($('.end', section), { opacity: 0 }, { opacity: 1, duration: 1 * T() }, 4 * T());
+    const wall = $('.wall', section);
+    wall.innerHTML = '';
+    STORY.photos.forEach((ph, i) => {
+      const card = document.createElement('figure');
+      card.className = 'photo';
+      card.style.left = `${ph.x}vw`;
+      card.style.top = `${ph.y}vh`;
+      card.style.fontSize = `${ph.size}px`;
+      const pre = document.createElement('pre');
+      pre.textContent = WALL_ASCII[ph.ascii]; // the photo as ASCII (js/wall-ascii.js)
+      card.append(pre);
+      card.insertAdjacentHTML('beforeend', '<span class="pin"></span>');
+      wall.append(card);
+      const at = (1.2 + i * 1.4) * T();
+      tl.fromTo(card, { opacity: 0, y: -40, rotation: ph.r - 9, scale: 1.06 }, { opacity: 1, y: 0, rotation: ph.r, scale: 1, duration: 1.3 * T(), ease: 'back.out(1.3)' }, at);
+      tl.fromTo($('.pin', card), { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3 * T(), ease: 'back.out(3)' }, at + 0.9 * T());
+    });
+    tl.fromTo($('.end', section), { opacity: 0 }, { opacity: 1, duration: 1 * T() }, (1.2 + STORY.photos.length * 1.4 + 0.8) * T());
     return tl;
   }
 
-  const ANIMS = { qte, grave, older: (s) => textIn(s), remnants, you, breakthrough: breakWords };
+  const ANIMS = { qte, grave, older, remnants, you, breakthrough: breakWords };
 
   return {
     init({ getTempo }) {
@@ -393,6 +535,7 @@ const Chapters = (() => {
       // leaving: stop the animation (it replays when you come back)
       timelines[id]?.kill();
       delete timelines[id];
+      if (id === 'older') olderEyesStop();
       const section = document.getElementById(id);
       if (section && id !== 'builds' && id !== 'breakthrough') textReset(section);
     },

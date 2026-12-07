@@ -2,7 +2,7 @@
 // Each chapter is one screen; space moves to the next one.
 
 const STORY = {
-  title: 'Overthinking',
+  title: 'The slow creep',
   intro: 'An interactive story about social anxiety. It works best with your camera. Nothing is recorded or sent anywhere.',
 
   // 02 · the eyes scene: lines appear while you look; on `trigger` lines the eyes come
@@ -10,13 +10,12 @@ const STORY = {
     label: 'it builds slow',
     lines: [
       { at: 0, text: 'Social anxiety builds slow.' },
-      { at: 0.04, text: 'For me, it crept in without me realising it was there.', trigger: true },
-      { at: 0.2, text: 'Mostly due to bullying I became paranoid, it always felt like someone was looking at me, like every laugh I heard was mocking me, like everyone was judging me constantly.' },
+      { at: 0.06, text: 'For me, it crept in without me realising it was there.' },
       {
-        at: 0.62,
-        text: 'It felt like every eye in the room was always pinned to me, which meant that I had to be cautious about every little thing about me.',
-        trigger: true,
-        // small thoughts that pop up next to the eyes on this line
+        at: 0.3, // after the line before has had time to be read
+        text: 'I became paranoid, it always felt like someone was looking at me, like everyone was judging me constantly.',
+        trigger: true, // the eyes play once, here
+        // small thoughts that pop up next to the eyes
         thoughts: ['do I look okay?', 'is there something on me?', 'did I say something weird?', 'did they hear me?', 'is my hair weird?', 'why did I laugh like that?', 'are they talking about me?', 'what are they looking at?', 'do I smell?', 'was that too loud?', 'is my shirt on wrong?', 'stop fidgeting'],
       },
     ],
@@ -26,8 +25,7 @@ const STORY = {
   qte: {
     label: 'quick time events',
     lines: [
-      'It made me paranoid about what I’d say, how I’d say it and when I said it.',
-      'I had to go through hoops with every conversation, trying to balance being “normal” whilst also trying to say what I wanted.',
+      'A million different things would go through my head. How I should say something, when I should smile, if I’m saying the right things.',
       'Eventually it became tiring just to initiate or “go through” a simple social interaction.',
     ],
     prompts: ['[SPACE] smile', '[←] look away', 'laugh now', 'say something', 'not that', '[↑] nod', 'too late', 'make eye contact', 'stop staring', 'reply', 'shorter', '[E] act normal', '[Q] ask a question', 'not too eager', '[↓] look down', 'say their name', 'too long', '[R] laugh it off', 'breathe', 'hands', 'agree', '[F] pay attention', 'wrap it up', 'say less'],
@@ -38,8 +36,7 @@ const STORY = {
   grave: {
     label: 'a social grave',
     lines: [
-      'I’d avoid people’s eyes and close into myself.',
-      'I’d skip things out of fear of embarrassment, sure I’d already dug myself a social grave I couldn’t climb out of.',
+      'I’d avoid people’s eyes and close into myself. I’d skip things out of fear of embarrassment, sure I’d already dug myself a social grave I couldn’t climb out of.',
     ],
     growing: 'It was exhausting, I was becoming constantly dependent on what people would think',
     more: [
@@ -58,7 +55,7 @@ const STORY = {
     lines: [
       'Eventually, I got older. I met kinder people, who didn’t divide anyone by looks, fashion or how cool they were.',
       'People who <b>accepted me</b>, and thought I was cool in my own way.',
-      'I was breaking away from the walls I set for myself, slowly pushing through all of the nauseating never-ending slew of thoughts that went through my head every moment.',
+      'I was breaking away from the walls I set for myself, slowly pushing through all of the nauseating thoughts that went through my head.',
     ],
   },
   breakthrough: {
@@ -88,10 +85,21 @@ const STORY = {
   },
 
   // 08 · the end
+  // 08 · the photo wall: photos of friends as ASCII (js/wall-ascii.js), pinned up one by one.
+  // ascii: which photo, x / y: where it sits (% of the screen), size: character size in px,
+  // r: tilt in degrees
+  photos: [
+    { ascii: 0, x: 5, y: 7, size: 7, r: -5 },
+    { ascii: 1, x: 70, y: 6, size: 7, r: 4 },
+    { ascii: 3, x: 4, y: 56, size: 7, r: 3 },
+    { ascii: 2, x: 71, y: 57, size: 7, r: -4 },
+    { ascii: 4, x: 37, y: 5, size: 6.5, r: 2 },
+  ],
+
   you: {
     label: 'you can be you',
     lines: [
-      'You don’t have to set rules and guidelines for yourself, or fight for people to accept you. You just have to find the ones who do. They might be sitting right in front of you.',
+      'You don’t have to set rules and guidelines for yourself, or fight for people to accept you. You just have to find the ones who do.',
       'It’s not about turning a switch off or taking a pill. It’s about realising that <b>you can be you</b>.',
     ],
   },

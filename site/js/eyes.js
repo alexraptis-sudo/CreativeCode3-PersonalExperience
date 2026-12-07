@@ -6,7 +6,8 @@
 // look back and the next line appears. (From experiments/11-builds-slow, timed for the video.)
 //
 // faceMesh as a simple eye tracker: where the irises sit between the corners of the eyes, and
-// which way the head is turned. Mouse fallback: moving the mouse = looking.
+// which way the head is turned. Mouse fallback: keeping the mouse still = looking (reading);
+// moving it for a few seconds = looking away.
 
 const EyesScene = (() => {
   // timings for a ~22 s run through this chapter (multiplied by the tempo in main.js)
@@ -21,7 +22,7 @@ const EyesScene = (() => {
     awayAfter: 0.2, // seconds of looking away before it counts
     gazeLimit: 0.16, // how far the irises can move off-centre and still count as looking
     turnLimit: 0.22, // how far the head can turn and still count as looking
-    mouseIdle: 1.0, // mouse: seconds without moving before it counts as looking away
+    lookAwayAfter: 3, // mouse: seconds of moving it before it counts as looking away
     eyeSize: 11, // px (font size of the eye characters)
     fadeIn: 0.8, // seconds for an eye to appear
     closeTime: 0.4, // seconds to close once you look away
@@ -65,9 +66,12 @@ const EyesScene = (() => {
     // fine
   }
   let lastMouseMove = 0;
+  let moveStart = 0; // when the current stretch of moving the mouse began
   const cursor = { x: -1, y: -1, seen: false };
   window.addEventListener('pointermove', (e) => {
-    lastMouseMove = performance.now();
+    const now = performance.now();
+    if (now - lastMouseMove > 600) moveStart = now; // a new stretch of moving
+    lastMouseMove = now;
     cursor.x = e.clientX;
     cursor.y = e.clientY;
     cursor.seen = true;
@@ -120,7 +124,9 @@ const EyesScene = (() => {
   }
 
   function isWatching(now) {
-    if (state.input === 'mouse') return now - lastMouseMove < params.mouseIdle * 1000;
+    // mouse: still = you're reading (looking); only moving it for a while counts as looking away,
+    // so the eyes don't leave the moment you nudge it
+    if (state.input === 'mouse') return !(now - lastMouseMove < 600 && now - moveStart >= params.lookAwayAfter * 1000);
     if (!eye.found || now - eye.lastSeen > 400) return false; // no face: you looked away
     if (eye.open < 0.12) return false; // eyes closed
     if (Math.abs(eye.turn - eye.base.turn) > params.turnLimit) return false; // head turned away
@@ -142,7 +148,8 @@ const EyesScene = (() => {
       gsap.to(lineEls[shown], { opacity: 1, y: 0, duration: 1.2 * tempo(), ease: 'power2.out', delay: shown < 2 ? 0.3 + shown * 0.8 : 0 });
       lineShownAt = performance.now() + (shown < 2 ? (0.3 + shown * 0.8) * 1000 : 0);
       // older lines dim (the text, not its background, so they stay readable over the noise)
-      lineEls.slice(0, shown).forEach((el, i) => i !== promptLine && gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 0.8 }));
+      // (slowly, and only after a moment, so you can finish reading the line before)
+      lineEls.slice(0, shown).forEach((el, i) => i !== promptLine && gsap.to(el, { color: i < shown - 2 ? LOOKS[params.look].dim : LOOKS[params.look].mid, duration: 2.5 * tempo(), delay: 1.8 * tempo() }));
       shown++;
     }
   }
@@ -483,13 +490,13 @@ const EyesScene = (() => {
     calibrate,
     setInput(kind) {
       state.input = kind;
-      lastMouseMove = performance.now();
+      lastMouseMove = moveStart = 0;
     },
     start() {
       if (state.running) return;
       state.running = true;
       resize();
-      lastMouseMove = performance.now();
+      lastMouseMove = moveStart = 0;
       gsap.ticker.add(render);
     },
     stop() {
