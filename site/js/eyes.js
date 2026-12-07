@@ -14,8 +14,8 @@ const EyesScene = (() => {
   const params = {
     storyPerSecond: 0.06, // how fast the story moves on while you look (1 = all of it)
     firstEyeAfter: 1.6, // seconds of looking before the first eye shows up
-    spawnRate: 0.9, // eyes per second at first...
-    spawnRamp: 0.45, // ...and how much faster it gets every second you keep looking
+    spawnRate: 0.6, // eyes per second at first...
+    spawnRamp: 0.25, // ...and how much faster it gets every second you keep looking
     maxEyes: 34,
     readTime: 1.4, // seconds a new story line stays readable before it can turn into a prompt...
     readPerChar: 0.045, // ...plus this much per character, so longer lines get longer
@@ -42,9 +42,9 @@ const EyesScene = (() => {
     'look back at them',
     'look away',
   ];
-  const PROMPT_STEPS = [6, 10, 14, 18]; // the first prompt waits until a few eyes have gathered
+  const PROMPT_STEPS = [5, 9, 13, 17]; // the first prompt waits until a few eyes have gathered
   // with this many eyes on screen it stops being subtle
-  const FINAL_AT = 24;
+  const FINAL_AT = 22;
   const FINAL_PROMPT = 'LOOK AWAY LOOK AWAY LOOK AWAY';
 
   let LINES = []; // set in init() from content.js
@@ -55,6 +55,7 @@ const EyesScene = (() => {
     watching: true,
     awayFor: 0,
     lookingFor: 0,
+    triggerFor: 0, // seconds you've been looking at the current trigger line (the eyes build up from 0)
     checked: false,
     done: new Set(),
     running: false,
@@ -277,8 +278,9 @@ const EyesScene = (() => {
   
     if (state.watching && triggerActive()) {
       // looking at the screen during a trigger line: eyes keep coming, slowly at first, then faster
-      if (state.lookingFor > params.firstEyeAfter) {
-        spawnAcc += dt * (params.spawnRate + params.spawnRamp * (state.lookingFor - params.firstEyeAfter));
+      state.triggerFor += dt;
+      if (state.triggerFor > params.firstEyeAfter) {
+        spawnAcc += dt * (params.spawnRate + params.spawnRamp * (state.triggerFor - params.firstEyeAfter));
         while (spawnAcc >= 1) {
           spawnAcc -= 1;
           if (eyes.filter((e) => e.mode === 'looking').length < params.maxEyes) spawn();
@@ -286,6 +288,7 @@ const EyesScene = (() => {
       }
     } else {
       spawnAcc = 0;
+      if (!triggerActive()) state.triggerFor = 0;
     }
   
     // eyes only live on a trigger line you haven't checked yet, and only while you look
@@ -415,6 +418,7 @@ const EyesScene = (() => {
     state.checked = false;
     state.done.clear();
     state.lookingFor = 0;
+    state.triggerFor = 0;
     promptLine = -1;
     promptStep = -1;
     lineEls.forEach((el, i) => (el.textContent = LINES[i].text));

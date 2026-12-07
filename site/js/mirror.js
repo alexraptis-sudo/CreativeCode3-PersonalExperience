@@ -58,6 +58,7 @@ const MirrorScene = (() => {
     lastEyeAt: 0,
     rub: 0, // face widths your hand has moved across your face
     fog: 0, // 0..1, how thick the fog is
+    figure: 0, // 0..1: the figure fades in once your face has been found (so it never starts at a wrong size)
   };
 
   // ---------- where you are ----------
@@ -82,10 +83,10 @@ const MirrorScene = (() => {
   }
 
   // the face, from faceMesh (EyesScene keeps the latest points), as fractions of the video
-  function updateFace() {
+  function updateFace(any = false) {
     if (state.input !== 'face' || !video.videoWidth) return;
     const f = EyesScene.face();
-    if (!f.pts || performance.now() - f.lastSeen > 500) return;
+    if (!f.pts || (!any && performance.now() - f.lastSeen > 500)) return;
     const k = f.pts;
     const vw = video.videoWidth;
     const vh = video.videoHeight;
@@ -250,7 +251,9 @@ const MirrorScene = (() => {
     }
     const ox = box.x + (box.w - cols * cw) / 2;
     ctx.fillStyle = C.ink;
+    ctx.globalAlpha = state.figure;
     figure.forEach((l, y) => ctx.fillText(l, ox, box.y + y * ch));
+    ctx.globalAlpha = 1;
     if (state.fog > 0.01) {
       ctx.fillStyle = C.fog;
       fogLines.forEach((l, y) => ctx.fillText(l, ox, box.y + y * ch));
@@ -418,6 +421,8 @@ const MirrorScene = (() => {
     const dt = Math.min(0.05, deltaMs / 1000) / tempo();
     state.t += dt;
     updateFace();
+    // show the figure once we know where your face is (or after a moment, if it's not found)
+    if (state.figure < 1 && (face.known || state.input !== 'face' || state.t > 2.5)) state.figure = Math.min(1, state.figure + dt * 1.5);
     mouseRub();
 
     if (state.phase === 'fog') {
@@ -447,7 +452,7 @@ const MirrorScene = (() => {
     gsap.killTweensOf(state);
     eyes = [];
     hand.prev = null;
-    Object.assign(state, { phase: 'fog', t: 0, spawnAcc: 0, lastEyeAt: 0, rub: 0, fog: 0 });
+    Object.assign(state, { phase: 'fog', t: 0, spawnAcc: 0, lastEyeAt: 0, rub: 0, fog: 0, figure: 0 });
   }
 
   return {
@@ -477,6 +482,9 @@ const MirrorScene = (() => {
     start() {
       if (state.running) return;
       if (state.phase !== 'clear') reset();
+      // start from where your face was last seen (in 02), so the figure has the right size at once
+      face.known = false;
+      updateFace(true);
       layout();
       if (state.phase === 'fog') gsap.to(state, { fog: 1, duration: 2.5 * tempo(), ease: 'sine.inOut' }); // the fog rolls in
       state.running = true;

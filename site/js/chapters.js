@@ -255,12 +255,19 @@ const Chapters = (() => {
       d.style.height = '0px';
     });
     const dig = (n) => [dirtL, dirtR, dirtB].forEach((d) => gsap.to(d, { height: Math.min(rowsMax, n) * rowH, duration: 0.4 * T(), ease: 'power2.out' }));
+    // how many rows of dirt reach down to the bottom of an element
+    const rowsTo = (el) => Math.ceil((el.getBoundingClientRect().bottom - section.getBoundingClientRect().top - top) / rowH) + 1;
+    const firstPara = $('.lines p', section);
+    // the grave is as deep as the first paragraph from the start, grows to fit the second
+    // line when it comes in, then one row deeper for every worry that's typed
+    [dirtL, dirtR, dirtB].forEach((d) => (d.style.height = `${Math.min(rowsMax, rowsTo(firstPara)) * rowH}px`));
     gsap.set(pit, { opacity: 0 });
-    tl.to(pit, { opacity: 1, duration: 1 * T() }, 0.4 * T());
-    tl.call(() => dig(8), null, 0.4 * T());
+    tl.to(pit, { opacity: 1, duration: 0.8 * T() }, 0.2 * T());
 
-    const start = 0.4 + 8.5; // after the first paragraph (~30 words) has had time to be read
+    const start = 0.4 + 6; // after the first paragraph (~30 words) has had time to be read
     tl.to(growing, { opacity: 1, duration: 0.5 * T() }, start * T());
+    let depth = 0;
+    tl.call(() => dig((depth = rowsTo(growing))), null, start * T()); // fits the second line
     tl.fromTo(caret, { opacity: 1 }, { opacity: 0, duration: 0.4, repeat: -1, yoyo: true, ease: 'steps(1)' }, start * T());
 
     // type, hold, delete, next: faster every time
@@ -271,7 +278,7 @@ const Chapters = (() => {
     const phrases = STORY.grave.more;
     for (let i = 0; i < phrases.length && t < end; i++) {
       const phrase = phrases[i];
-      tl.call(() => dig(8 + (i + 1) * 5), null, t * T());
+      tl.call(() => dig(++depth), null, t * T()); // one row deeper per worry
       for (let c = 1; c <= phrase.length; c++) {
         tl.call(() => (typed.textContent = phrase.slice(0, c)), null, t * T());
         t += charTime;

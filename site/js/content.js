@@ -68,7 +68,7 @@ const STORY = {
     label: 'seeing the sun',
     lines: [
       'It felt like I could finally see the sun again. Like it was alright to say something stupid, or something “wrong”.',
-      'I didn’t have to be “cool” for other people anymore. I could be cool for <b>me</b>, and for the little guy staring back in the mirror.',
+      'I didn’t have to seem cool to other people anymore. I could be cool for <b>me</b>, do the things I wanted without worrying what people would think.',
     ],
   },
 
@@ -100,7 +100,7 @@ const STORY = {
     label: 'you can be you',
     lines: [
       'You don’t have to set rules and guidelines for yourself, or fight for people to accept you. You just have to find the ones who do.',
-      'It’s not about turning a switch off or taking a pill. It’s about realising that <b>you can be you</b>.',
+      'You just need to know that <b>you can be you</b>.',
     ],
   },
 };

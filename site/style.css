@@ -279,3 +279,7 @@ kbd { border: 1px solid currentColor; padding: 0 4px; border-radius: 2px; }
 .older-eye .lids { color: #6f6d68; }
 .older-eye .iris { position: absolute; inset: 0; color: #e0a92e; }
 #older .text { position: relative; z-index: 1; }
+
+/* no lone word on the last line of a paragraph (Chrome) */
+.lines p { text-wrap: pretty; }
+#sun .text { width: min(680px, 46vw); }
